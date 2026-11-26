@@ -193,7 +193,7 @@ class Console implements ApplicationInterface {
 
         $this->base = new Path(getcwd());
 
-        $this->serviceManager = ServiceManager::createServiceManager($this->config->services);
+        $this->serviceManager = ServiceManager::createServiceManager($this->config);
         $this->bootstrapObject($this->serviceManager);
         AbstractTable::$db = $this->serviceManager->get(Adapter::class);
 

@@ -42,7 +42,6 @@ return [
 			'default' => [],
 		],
 	],
-//    'services' => [],
 	/**
 	 * Default services
 	 */
