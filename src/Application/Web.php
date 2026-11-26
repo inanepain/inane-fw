@@ -210,7 +210,6 @@ final class Web {
      * @throws Throwable If application initialisation fails.
      */
     private function __construct(ConfigInterface $config) {
-        dd($config);
         $this->configManager = ConfigManager::instance()
             ->setConfig($config)
         ;
