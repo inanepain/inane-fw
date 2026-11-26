@@ -210,6 +210,7 @@ final class Web {
      * @throws Throwable If application initialisation fails.
      */
     private function __construct(ConfigInterface $config) {
+        dd($config);
         $this->configManager = ConfigManager::instance()
             ->setConfig($config)
         ;
@@ -288,7 +289,9 @@ final class Web {
 
         Dumper::$enabled = $this->config->dumper->enabled;
 
-        $this->services = ServiceManager::createServiceManager($this->config->services);
+//        $this->services = ServiceManager::createServiceManager($this->config->services);
+//        $this->services = ServiceManager::createServiceManager($this->config->{ServiceManager::class});
+        $this->services = ServiceManager::createServiceManager($this->config);
         $this->bootstrapObject($this->services);
         AbstractTable::$db = $this->services->get(Adapter::class);
 

@@ -22,6 +22,8 @@
 
 declare(strict_types=1);
 
+use Inane\ServiceManager\ServiceManager;
+
 return [
 	'appId' => 'inane-fw',
 	'config' => [
@@ -40,10 +42,15 @@ return [
 			'default' => [],
 		],
 	],
+//    'services' => [],
 	/**
 	 * Default services
 	 */
-	'services' => [],
+    ServiceManager::class => [
+        'services' => [],
+        'attributes' => [],
+        'interfaces' => [],
+    ],
 	/**
 	 * Server
 	 */

@@ -33,5 +33,5 @@ class UserSession extends SessionNamespace {
     /**
      * Namespace
      */
-    protected const string NAMESPACE = 'user';
+    protected const string SESSION_NAME = 'user';
 }

@@ -37,11 +37,17 @@ use function strtolower;
  */
 abstract class AbstractUnit implements UnitInterface, Stringable {
     public UnitEnum $type {
-        get => UnitEnum::{@array_pop(@explode('\\', static::class))};
+        get {
+            $a = @explode('\\', static::class);
+            return UnitEnum::{@array_pop($a)};
+        }
     }
 
     public int|float $unit {
-        get => $this->{strtolower(@array_pop(@explode('\\', static::class)))};
+        get {
+            $a = @explode('\\', static::class);
+            return $this->{strtolower(@array_pop($a))};
+        }
     }
 
     public function __toString(): string {
