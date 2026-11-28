@@ -217,7 +217,7 @@ class MainController extends AbstractController {
         $v = new Response(body: '', status: 302, headers: ['Location' => '/']);
         if (UserSession::has('uid')) return $v;
 
-        if (!$this->config->get('db')) return new HtmlModel(
+        if (!$this->serviceManager->getConfig()->get('db')) return new HtmlModel(
             ['username' => (string)$params['username'], 'message' => 'Configure a database to use demo login.'],
             ['status' => 503],
         );

@@ -24,7 +24,7 @@ declare(strict_types = 1);
 
 namespace Knot\Application;
 
-use Inane\Config\ConfigAware\ConfigAwareInterface;
+use Inane\Config\ConfigAware\ConfigAwareAttribute;
 use Inane\Config\ConfigAware\ConfigAwareTrait;
 use Inane\Http\Request;
 use Inane\Http\Response;
@@ -34,10 +34,9 @@ use Throwable;
 
 /**
  * AbstractController
- *
- * @package Develop\Tinker
  */
-abstract class AbstractController implements ConfigAwareInterface {
+#[ConfigAwareAttribute(false)]
+abstract class AbstractController {
     use ConfigAwareTrait;
 
     //#region Properties
@@ -61,11 +60,12 @@ abstract class AbstractController implements ConfigAwareInterface {
      * @throws Throwable
      */
     public function __construct() {
+        $this->serviceManager = ServiceManager::getInstance();
         $app = Web::instance();
         $this->routeMatch = $app->routeMatch;
         $this->request = $app->request;
         $this->response = $app->response;
-        $this->serviceManager = $app->services;
+//        $this->serviceManager = $app->services;
 
         $this->initialise();
     }

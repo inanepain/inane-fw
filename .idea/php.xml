@@ -7,6 +7,11 @@
       </laravel_pint_by_interpreter>
     </laravel_pint_settings>
   </component>
+  <component name="MessDetector">
+    <phpmd_settings>
+      <phpmd_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" timeout="30000" />
+    </phpmd_settings>
+  </component>
   <component name="MessDetectorOptionsConfiguration">
     <option name="transferred" value="true" />
   </component>
@@ -21,6 +26,11 @@
     <phpcsfixer_settings>
       <phpcs_fixer_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" timeout="30000" />
     </phpcsfixer_settings>
+  </component>
+  <component name="PhpCodeSniffer">
+    <phpcs_settings>
+      <phpcs_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" timeout="30000" />
+    </phpcs_settings>
   </component>
   <component name="PhpIncludePathManager">
     <include_path>
@@ -198,6 +208,7 @@
       <extension name="imap" enabled="false" />
       <extension name="inotify" enabled="false" />
       <extension name="interbase" enabled="false" />
+      <extension name="io" enabled="false" />
       <extension name="jsonpath" enabled="false" />
       <extension name="judy" enabled="false" />
       <extension name="libevent" enabled="false" />
@@ -222,10 +233,13 @@
       <extension name="oci8" enabled="false" />
       <extension name="opentelemetry" enabled="false" />
       <extension name="pdflib" enabled="false" />
+      <extension name="proctitle" enabled="false" />
+      <extension name="ps" enabled="false" />
       <extension name="pspell" enabled="false" />
       <extension name="pthreads" enabled="false" />
       <extension name="rar" enabled="false" />
       <extension name="recode" enabled="false" />
+      <extension name="redis" enabled="false" />
       <extension name="relay" enabled="false" />
       <extension name="rrd" enabled="false" />
       <extension name="snappy" enabled="false" />
@@ -233,7 +247,6 @@
       <extension name="ssh2" enabled="false" />
       <extension name="suhosin" enabled="false" />
       <extension name="svn" enabled="false" />
-      <extension name="swoole" enabled="true" />
       <extension name="sybase" enabled="false" />
       <extension name="v8js" enabled="false" />
       <extension name="wddx" enabled="false" />
@@ -243,6 +256,7 @@
       <extension name="xlswriter" enabled="false" />
       <extension name="xmlrpc" enabled="false" />
       <extension name="yaml" enabled="false" />
+      <extension name="yaz" enabled="false" />
       <extension name="zend" enabled="false" />
       <extension name="zmq" enabled="false" />
     </extensions>
