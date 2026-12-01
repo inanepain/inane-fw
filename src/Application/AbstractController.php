@@ -40,12 +40,33 @@ abstract class AbstractController {
     use ConfigAwareTrait;
 
     //#region Properties
+
+    /**
+     * Represents the route match information for the current request.
+     *
+     * @var mixed $routeMatch
+     */
     protected RouteMatch $routeMatch;
 
+    /**
+     * Represents the current request value.
+     *
+     * @var mixed $request
+     */
     protected Request $request;
 
+    /**
+     * Represents the current response value.
+     *
+     * @var mixed $response
+     */
     protected Response $response;
 
+    /**
+     * Manages access to application services and shared dependencies.
+     *
+     * @var mixed $serviceManager
+     */
     protected ServiceManager $serviceManager;
 
     //#endregion Properties
@@ -65,7 +86,6 @@ abstract class AbstractController {
         $this->routeMatch = $app->routeMatch;
         $this->request = $app->request;
         $this->response = $app->response;
-//        $this->serviceManager = $app->services;
 
         $this->initialise();
     }
