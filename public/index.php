@@ -91,7 +91,7 @@ error_reporting(E_ALL);
 ini_set('error_reporting', E_ALL);
 
 //ini_set('error_reporting', (string)$error_reporting);
-#endregion DEBUG HTACCESS FLAGS
+#endregion DEBUG HTACCESS FLAGS.
 
 $includes = [
     null, // 0
@@ -113,15 +113,16 @@ if ($include !== null) {
 }
 
 $response = (static function(): bool|int {
-    // FIX: boo
-    // FIXME: boo
-    // BUG: bug
+    // FIX: example fix
+    // FIXME: example fixme
+    // BUG: example bug
     // DEBUG: example debug
-    // [ ]: something not done.
-    // [x]: this has been completed!
-    // TODO: PhpRenderer example
-    // HACK: fixed with spit and snot
-    // NOTE: boo
+    // [ ]: example checkbox unticked
+    // [x]: example checkbox ticked
+    // TODO: example todo
+    // HACK: example hack
+    // CHECK: example check
+    // NOTE: example note
 
     Dumper::$showRunkit7SupportMessage = false;
     Dumper::$additionalTypes[] = Type::Todo;

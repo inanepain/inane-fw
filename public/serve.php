@@ -57,15 +57,16 @@ require_once $autoload;
 Dumper::$additionalTypes[] = Type::Todo;
 
 (static function(OptionsInterface $config): bool {
-    // BUG: bug
+    // FIX: example fix
+    // FIXME: example fixme
+    // BUG: example bug
     // DEBUG: example debug
-    // FIX: boo
-    // FIXME: boo
-    // HACK: hack
-    // NOTE: boo
-    // TODO: PhpRenderer example
-    // [ ]: boo
-    // [x]: boo
+    // [ ]: example checkbox unticked
+    // [x]: example checkbox ticked
+    // TODO: example todo
+    // HACK: example hack
+    // CHECK: example check
+    // NOTE: example note
 
     // Initialise and start the server
     $wsServer = Rebecca::init($config);
