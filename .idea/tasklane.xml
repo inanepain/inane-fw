@@ -2,9 +2,10 @@
 <project version="4">
   <component name="Tasklane">
     <states>
-      <state id="s-todo" name="ToDo" default="true" trigger="@todo" />
-      <state id="s-doing" name="Doing" trigger="@doing" />
-      <state id="s-done" name="Done" grouping="BY_DATE" anchor="COMPLETED" terminal="true" trigger="@done" />
+      <state id="s-todo" name="ToDo" grouping="BY_TAG" default="true" trigger="@todo" />
+      <state id="s-doing" name="Doing" grouping="BY_TAG" trigger="@doing" />
+      <state id="s-170fb395-5d2f-4642-b6b0-16184380101e" name="Verify" grouping="BY_DATE" trigger="CHECK" />
+      <state id="s-done" name="Done" grouping="BY_TAG" anchor="COMPLETED" terminal="true" trigger="@done" />
     </states>
     <priorities>
       <priority id="p-low" name="Low" colorLight="6C8EBF" colorDark="7FA8CC" trigger="!" />

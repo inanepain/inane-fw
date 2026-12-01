@@ -10,6 +10,7 @@
             <path value="file://$PROJECT_DIR$/views" />
             <path value="file://$PROJECT_DIR$/filesrv" />
             <path value="file://$PROJECT_DIR$/public" />
+            <path value="file://$PROJECT_DIR$/public/lib" />
           </resourceRoots>
         </entryData>
       </entry>
