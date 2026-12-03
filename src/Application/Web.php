@@ -214,6 +214,8 @@ final class Web {
             ->setConfig($config)
         ;
 
+        dd($this->configManager);
+
         $this->bootstrap();
     }
 

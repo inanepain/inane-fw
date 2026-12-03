@@ -31,8 +31,10 @@
       <w>openswoole</w>
       <w>ordinalise</w>
       <w>pclose</w>
+      <w>pecl</w>
       <w>popen</w>
       <w>ripemd</w>
+      <w>runkit</w>
       <w>samesite</w>
       <w>sanitisation</w>
       <w>servfile</w>

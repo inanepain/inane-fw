@@ -19,9 +19,9 @@
         <option value="$PROJECT_DIR$/lib/inanepain/session/tests" />
         <option value="$PROJECT_DIR$/lib/inanepain/view/tests" />
         <option value="$PROJECT_DIR$/lib/inanepain/stdlib/tests" />
-        <option value="$PROJECT_DIR$/lib/inanepain/event/tests" />
-        <option value="$PROJECT_DIR$/lib/inanepain/db/tests" />
         <option value="$PROJECT_DIR$/lib/inanepain/log/tests" />
+        <option value="$PROJECT_DIR$/lib/inanepain/db/tests" />
+        <option value="$PROJECT_DIR$/lib/inanepain/event/tests" />
       </list>
     </option>
   </component>

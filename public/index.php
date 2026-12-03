@@ -126,6 +126,8 @@ $response = (static function(): bool|int {
 
     Dumper::$showRunkit7SupportMessage = false;
     Dumper::$additionalTypes[] = Type::Todo;
+    Dumper::setExceptionHandler();
+    
     if (Cli::isCli()) {
         return Console::app()
             ->run();
