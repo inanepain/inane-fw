@@ -44,7 +44,11 @@ final class RoutingEvent extends StoppableEvent {
      * @throws InvalidArgumentException If the provided arguments are invalid.
      */
     public function __construct(
+        /** @var Request Incoming HTTP request being routed. */
         public Request $request,
+        /** @var RouteMatch|null Route matched for the request, if any. */
         public ?RouteMatch $routeMatch = null,
-    ) {}
+    ) {
+        // Promoted properties are assigned automatically; nothing else to initialise.
+    }
 }

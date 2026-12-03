@@ -48,8 +48,13 @@ final class RenderingEvent extends StoppableEvent {
      * @throws RuntimeException If the initialisation process encounters issues.
      */
     public function __construct(
+        /** @var Request Incoming HTTP request being rendered for. */
         public Request $request,
+        /** @var RouteMatch Route matched for the request. */
         public RouteMatch $routeMatch,
+        /** @var Response|null Response produced so far, if any. */
         public ?Response $response = null,
-    ) {}
+    ) {
+        // Promoted properties are assigned automatically; nothing else to initialise.
+    }
 }

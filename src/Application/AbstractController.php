@@ -33,7 +33,9 @@ use Inane\ServiceManager\ServiceManager;
 use Throwable;
 
 /**
- * AbstractController
+ * Base class for application controllers.
+ *
+ * Provides access to the current route match, request, response and service manager.
  */
 #[ConfigAwareAttribute(false)]
 abstract class AbstractController {
@@ -44,28 +46,28 @@ abstract class AbstractController {
     /**
      * Represents the route match information for the current request.
      *
-     * @var mixed $routeMatch
+     * @var RouteMatch $routeMatch
      */
     protected RouteMatch $routeMatch;
 
     /**
      * Represents the current request value.
      *
-     * @var mixed $request
+     * @var Request $request
      */
     protected Request $request;
 
     /**
      * Represents the current response value.
      *
-     * @var mixed $response
+     * @var Response $response
      */
     protected Response $response;
 
     /**
      * Manages access to application services and shared dependencies.
      *
-     * @var mixed $serviceManager
+     * @var ServiceManager $serviceManager
      */
     protected ServiceManager $serviceManager;
 
@@ -81,12 +83,16 @@ abstract class AbstractController {
      * @throws Throwable
      */
     public function __construct() {
+        // Shared service container.
         $this->serviceManager = ServiceManager::getInstance();
+
+        // Pull the per-request state from the running web application.
         $app = Web::instance();
         $this->routeMatch = $app->routeMatch;
         $this->request = $app->request;
         $this->response = $app->response;
 
+        // Hook for child classes to perform their own setup.
         $this->initialise();
     }
 
@@ -96,6 +102,10 @@ abstract class AbstractController {
      * Override this method in child classes to initialise the controller with custom settings.
      *
      * @return void
+     *
+     * @throws Throwable
      */
-    protected function initialise(): void {}
+    protected function initialise(): void {
+        // Intentionally empty; child classes may override.
+    }
 }
