@@ -81,8 +81,8 @@ Dumper::$additionalTypes[] = Type::Todo;
     // Start the server
     $wsServer->start();
 
-    \Inane\Dumper\Dumper::$enabled = true;
-    \Inane\Dumper\Dumper::$bufferOutput = false;
+    Dumper::$enabled = true;
+    Dumper::$bufferOutput = false;
     //    dd($config);
     //    Rebecca::init($config)->run();
 

@@ -1,24 +1,23 @@
 <?php
+
+declare(strict_types=1);
+
 /*
- * *
- *  * Inane: PROJECT
- *  *
- *  * PROJECT_DESCRIPTION
- *  *
- *  * $Id$
- *  * $Date$
- *  *
- *  * PHP version 8.5
- *  *
- *  * @author   Philip Michael Raab <philip@cathedral.co.za>
- *  * @package  inanepain\PROJECT
- *  * @category PROJECT
- *  *
- *  * @license  UNLICENSE
- *  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *  *
- *  * _version_ $version
+ * Inane: Rebecca
  *
+ * Rebecca WebSocket server.
+ *
+ * $Id$
+ * $Date$
+ *
+ * PHP version 8.5
+ *
+ * @author   Philip Michael Raab <philip@cathedral.co.za>
+ * @package  inanepain\rebecca
+ * @category rebecca
+ *
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
  */
 
 namespace Knot\WebSocket;
@@ -28,6 +27,7 @@ use Inane\Rebecca\{
     Command\Command};
 use Inane\Stdlib\{
     Array\OptionsInterface,
+    Exception\JsonException,
     Json,
     Options};
 use Swoole\WebSocket\{
@@ -94,6 +94,7 @@ class PingCommand extends Command {
      * @param null|array|OptionsInterface $data   Optional data used to determine the type of pong response.
      *
      * @return void
+     * @throws JsonException
      */
     public function execute(Server $server, Client $client, null|array|OptionsInterface $data = null): void {
         if (! $data instanceof OptionsInterface)

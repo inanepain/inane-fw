@@ -26,6 +26,7 @@ use Inane\Cli\Cli;
 use Inane\Dumper\Dumper;
 use Inane\Dumper\Type;
 use Knot\Application\Console;
+use Knot\Application\Web;
 
 chdir(dirname(__DIR__));
 
@@ -86,7 +87,6 @@ if (APP_DEBUG || Cli::isCli()) {
     ];
 }
 
-//echo "Error reporting: $error_reporting" . PHP_EOL;
 error_reporting(E_ALL);
 ini_set('error_reporting', E_ALL);
 
@@ -108,7 +108,7 @@ $includes = [
 $include = $includes[0];
 
 if ($include !== null) {
-    require_once "index-{$include}.php";
+    require_once "index-$include.php";
     exit;
 }
 
@@ -127,7 +127,7 @@ $response = (static function(): bool|int {
     Dumper::$showRunkit7SupportMessage = false;
     Dumper::$additionalTypes[] = Type::Todo;
     Dumper::setExceptionHandler();
-    
+
     if (Cli::isCli()) {
         return Console::app()
             ->run();
@@ -137,7 +137,7 @@ $response = (static function(): bool|int {
     $file = realpath(__DIR__) . $_SERVER['REQUEST_URI'];
     if (is_file($file)) return false;
 
-    \Knot\Application\Web::instance()->run();
+    Web::instance()->run();
     return 0;
 })();
 

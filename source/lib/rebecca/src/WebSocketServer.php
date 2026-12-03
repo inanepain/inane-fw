@@ -1,9 +1,11 @@
 <?php
 
-/**
+declare(strict_types = 1);
+
+/*
  * Inane: Rebecca
  *
- * Inane WebSocket Library
+ * Rebecca WebSocket server.
  *
  * $Id$
  * $Date$
@@ -12,15 +14,11 @@
  *
  * @author   Philip Michael Raab <philip@cathedral.co.za>
  * @package  inanepain\rebecca
- * @category websocket
+ * @category rebecca
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
-
-declare(strict_types = 1);
 
 namespace Inane\Rebecca;
 
@@ -55,8 +53,11 @@ abstract class WebSocketServer {
      * @var WeakReference
      */
     private static WeakReference $instance;
+
     private static array $clients = [];
+
     private Server $server;
+
     private array $commands = [];
 
     //#endregion Properties
@@ -155,17 +156,20 @@ abstract class WebSocketServer {
 
             if ($err = $event->getError('client')) {
                 $server->push($frame->fd, Json::encode($err));
+
                 return;
             }
 
             try {
                 if ($err = $event->getError('structure')) {
                     $server->push($frame->fd, Json::encode($err));
+
                     return;
                 }
 
                 if ($err = $event->getError('command')) {
                     $server->push($frame->fd, Json::encode($err));
+
                     return;
                 }
 
@@ -212,6 +216,7 @@ abstract class WebSocketServer {
     public function commands(): array {
         return array_keys($this->commands);
     }
+
     /**
      * Register a command
      */
