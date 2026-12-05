@@ -45,6 +45,9 @@ use function strcasecmp;
 class Web extends AbstractWeb {
     use ConfiguresSession;
 
+    /**
+     * The singleton instance of the application.
+     */
     private static Web $instance;
 
     /**
@@ -55,11 +58,12 @@ class Web extends AbstractWeb {
     /**
      * Gets the instance of the application.
      *
-     * @return Web
+     * @return Web The application instance.
      *
      * @throws Throwable If configuration loading or application initialisation fails.
      */
     public static function instance(): self {
+        // Create the application lazily on first access.
         if (!isset(self::$instance)) self::$instance = new Web(Config::fromConfigFile());
 
         return self::$instance;
@@ -67,10 +71,13 @@ class Web extends AbstractWeb {
 
     /**
      * @inheritDoc
+     *
+     * Also creates the site layout renderer.
      */
     protected function bootstrap(): void {
         parent::bootstrap();
 
+        // The layout comes from the view section of the config.
         $this->view = new SiteView($this->viewManager, $this->config->view->layout);
     }
 
@@ -78,11 +85,14 @@ class Web extends AbstractWeb {
      * @inheritDoc
      */
     protected function configureServices(): void {
+        // Give all table classes access to the shared database adapter.
         AbstractTable::$db = $this->serviceManager->get(Adapter::class);
     }
 
     /**
      * @inheritDoc
+     *
+     * Wraps the model in the site layout, passing the flash notice along.
      */
     protected function renderModel(ViewModelInterface $model): Response {
         return $this->view->render(

@@ -39,6 +39,9 @@ use Inane\Mvc\Application\AbstractConsole;
 class Console extends AbstractConsole implements ApplicationInterface {
     use ConfiguresSession;
 
+    /**
+     * The singleton instance of the application.
+     */
     private static Console $instance;
 
     /**
@@ -46,9 +49,10 @@ class Console extends AbstractConsole implements ApplicationInterface {
      *
      * @return Console The application instance.
      *
-     * @throws Exception If an error occurs while creating the application instance.
+     * @throws Exception|\Throwable If an error occurs while creating the application instance.
      */
     public static function app(): self {
+        // Create the application lazily on first access.
         if (!isset(self::$instance)) self::$instance = new static(Config::fromConfigFile());
 
         return self::$instance;
@@ -56,8 +60,11 @@ class Console extends AbstractConsole implements ApplicationInterface {
 
     /**
      * @inheritDoc
+     *
+     * Gives all table classes access to the shared database adapter.
      */
     protected function configureServices(): void {
+        // Resolve the adapter once from the service manager.
         AbstractTable::$db = $this->serviceManager->get(Adapter::class);
     }
 }
