@@ -107,3 +107,11 @@ The app runs against the library.
 - Make constructors protected, drop `final` from `Web`, keep singleton accessors in `Knot` classes.
 - Reduce `Knot` classes to overrides (session, router, site-specific handlers).
 - Add unit tests for the base classes, then run PHPUnit, `php bin/inane-fw` and the web home page.
+
+### ✓ Step 5: Create the documentation source for inanepain/mvc
+`lib/inanepain/mvc/doc` has the same structure as `routing/doc`.
+
+- Create `doc/readme/index.adoc` (header attributes with `tagConfig`, `pkg-vendor`/`pkg-name`, includes of parts) and copy `icon.png` to `doc/readme/`.
+- Add `doc/readme/part/`: `install`, `controller`, `events`, `applications` (AbstractApplication, AbstractWeb, AbstractConsole, WebContext/RequestContext), `usage` (extending Knot Web/Console).
+- Create `doc/changelog/index.adoc` and `doc/changelog/release/0.0.0.adoc` and `0.1.0.adoc`.
+- Make the root `README.adoc` and `CHANGELOG.adoc` include the doc source if routing does so, then check with `asciidoctor-reducer`.
