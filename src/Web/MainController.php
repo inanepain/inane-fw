@@ -26,6 +26,7 @@ namespace Knot\Web;
 
 use Inane\Http\{
     Response};
+use Inane\Mvc\AbstractController;
 use Inane\QR\QRObject;
 use Inane\Routing\Route;
 use Inane\Session\SessionManager;
@@ -33,7 +34,6 @@ use Inane\Stdlib\Exception\RuntimeException;
 use Inane\Stdlib\Json;
 use Inane\View\Model\HtmlModel;
 use Inane\View\Model\JsonModel;
-use Knot\Application\AbstractController;
 use Knot\Db\Entity\User;
 use Knot\Db\Table\UsersTable;
 use Knot\Session\UserSession;

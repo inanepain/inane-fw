@@ -86,3 +86,7 @@
 	path = lib/inanepain/log
 	url = http://blackbetty.local:3000/inanepain/log.git
 	branch = develop
+[submodule "lib/inanepain/mvc"]
+	path = lib/inanepain/mvc
+	url = http://blackbetty.local:3000/inanepain/mvc.git
+	branch = develop

@@ -66,6 +66,15 @@ final class SiteView {
     }
 
     /**
+     * Nested model renderer.
+     *
+     * @return ViewManager
+     */
+    public function viewManager(): ViewManager {
+        return $this->manager;
+    }
+
+    /**
      * Renders a page whilst retaining its HTTP options and children.
      *
      * @param ViewModelInterface $model Controller response model.
