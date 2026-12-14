@@ -28,8 +28,8 @@ use DOMXPath;
 use Inane\Cli\Cli;
 use Inane\Cli\Progress\Bar;
 use InvalidArgumentException;
-use PDO;
-use PDOException;
+use Knot\Db\Entity\DownloadCache;
+use Knot\Db\Table\DownloadCacheTable;
 use RuntimeException;
 
 use function array_pop;
@@ -95,13 +95,13 @@ use const PHP_URL_SCHEME;
 final readonly class PornPixDownloader {
     /**
      * @param string|null $outputRoot   Base directory for downloads; defaults to the current working directory.
-     * @param string      $databaseFile SQLite database file used for the download cache.
+     * @param DownloadCacheTable $cache Table of already downloaded page URLs.
      */
     public function __construct(
         /** Base directory under which dated download folders are created. */
         private ?string $outputRoot = null,
-        /** SQLite database file holding the download_cache table. */
-        private string $databaseFile = 'data/inane-fw.sqlite',
+        /** Table of already downloaded page URLs. */
+        private DownloadCacheTable $cache = new DownloadCacheTable(),
     ) {}
 
     /**
@@ -120,6 +120,13 @@ final readonly class PornPixDownloader {
                 'https',
             ], true)) {
             throw new InvalidArgumentException('A valid HTTP or HTTPS page URL is required.');
+        }
+
+        // A stored URL means the page was already downloaded (cache hit).
+        if ($this->cache->fetch($pageUrl) !== false) {
+            Cli::line("Already downloaded: $pageUrl");
+
+            return [];
         }
 
         // Fetch the page and parse it quietly, as real-world HTML is rarely valid.
@@ -149,14 +156,6 @@ final readonly class PornPixDownloader {
         }
 
         $outputRoot = $this->outputRoot ?? getcwd() ?: '.';
-
-        // A stored URL means the page was already downloaded (cache hit).
-        $pdo = $this->openCache();
-        if ($this->isCached($pdo, $pageUrl)) {
-            Cli::line("Already downloaded: $pageUrl");
-
-            return [];
-        }
 
         $links = $xpath->query('//*[@id="main"]//li//a[@href]');
         if ($links === false) {
@@ -222,46 +221,11 @@ final readonly class PornPixDownloader {
 
         $bar->finish();
 
-        $pdo->prepare('INSERT OR IGNORE INTO download_cache (url) VALUES (:url)')->execute(['url' => $pageUrl]);
+        $this->cache->insertUpdate(new DownloadCache(['url' => $pageUrl], $this->cache));
 
         Cli::line('Finished: saved ' . count($saved) . " of $total image(s) to $targetDirectory.");
 
         return $saved;
-    }
-
-    /**
-     * Open the cache database, creating the download_cache table if missing.
-     *
-     * @return PDO Database connection.
-     *
-     * @throws RuntimeException If the database cannot be opened.
-     */
-    private function openCache(): PDO {
-        try {
-            $pdo = new PDO('sqlite:' . $this->databaseFile, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-            $pdo->exec('CREATE TABLE IF NOT EXISTS download_cache (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL UNIQUE, created INTEGER NOT NULL DEFAULT (UNIXEPOCH()))');
-        } catch (PDOException $e) {
-            throw new RuntimeException('Could not open download cache: ' . $e->getMessage(), 0, $e);
-        }
-
-        return $pdo;
-    }
-
-    /**
-     * Check whether a page URL is already in the cache.
-     *
-     * @param PDO    $pdo Cache connection.
-     * @param string $url Page URL.
-     *
-     * @return bool True on a cache hit.
-     *
-     * @throws PDOException If the query fails.
-     */
-    private function isCached(PDO $pdo, string $url): bool {
-        $statement = $pdo->prepare('SELECT 1 FROM download_cache WHERE url = :url');
-        $statement->execute(['url' => $url]);
-
-        return $statement->fetchColumn() !== false;
     }
 
     /**
