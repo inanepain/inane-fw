@@ -8,17 +8,14 @@
  * $Id$
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author   Philip Michael Raab <philip@cathedral.co.za>
- * @package  inanepain\PROJECT
- * @category PROJECT
+ * @package  knox\db
+ * @category db
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
- *
  */
 
 declare(strict_types=1);

@@ -213,7 +213,7 @@ final readonly class PornPixDownloader {
 
         $bar->finish();
 
-        $this->cache->insertUpdate(new DownloadCache(['url' => $pageUrl], $this->cache));
+        $this->cache->insertUpdate(new DownloadCache(['url' => $pageUrl, 'total' => $total], $this->cache));
 
         Cli::line('Finished: saved ' . count($saved) . " of $total image(s) to $targetDirectory.");
 
