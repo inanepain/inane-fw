@@ -30,9 +30,20 @@ use Inane\Console\Command\Command;
  *
  * inane-fw
  *
- * @version 0.1.0 ${CARET}
+ * @version 0.1.0
  */
 class DownloaderCommands {
+    /**
+     * Download every image from a PornPix gallery page.
+     *
+     * @param string      $url        Gallery page URL.
+     * @param null|string $outputRoot Root directory the gallery folder is created in.
+     *
+     * @return int Exit code, 0 on success.
+     *
+     * @throws \InvalidArgumentException If the URL is not a valid HTTP(S) URL.
+     * @throws \RuntimeException If the page cannot be fetched, parsed or written to disk.
+     */
     #[Command('download:pornpix', 'Download PornPix', ['dp'])]
     public function downloadPornPix(
         #[Argument('Gallery URL', required: true)]
@@ -40,7 +51,9 @@ class DownloaderCommands {
         #[Argument('Output root', required: false, default: 'gallery')]
         ?string $outputRoot = 'gallery'
     ): int {
+        // Downloader creates the gallery folder under the output root and saves each image.
         new PornPixDownloader($outputRoot)->downloadImagesFromPage($url);
+        // Failures surface as exceptions, so reaching here means success.
         return 0;
     }
 }

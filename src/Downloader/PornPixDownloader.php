@@ -28,6 +28,8 @@ use DOMXPath;
 use Inane\Cli\Cli;
 use Inane\Cli\Progress\Bar;
 use InvalidArgumentException;
+use PDO;
+use PDOException;
 use RuntimeException;
 
 use function array_pop;
@@ -41,16 +43,13 @@ use function curl_setopt_array;
 use function date;
 use function dirname;
 use function explode;
-use function file_get_contents;
 use function file_put_contents;
 use function filter_var;
 use function getcwd;
-use function hash_equals;
 use function implode;
 use function in_array;
 use function is_array;
 use function is_dir;
-use function is_file;
 use function is_string;
 use function libxml_clear_errors;
 use function libxml_use_internal_errors;
@@ -83,7 +82,6 @@ use const LIBXML_NOWARNING;
 use const LOCK_EX;
 use const PATHINFO_EXTENSION;
 use const PATHINFO_FILENAME;
-use const PHP_EOL;
 use const PHP_URL_PATH;
 use const PHP_URL_SCHEME;
 
@@ -96,11 +94,14 @@ use const PHP_URL_SCHEME;
  */
 final readonly class PornPixDownloader {
     /**
-     * @param string|null $outputRoot Base directory for downloads; defaults to the current working directory.
+     * @param string|null $outputRoot   Base directory for downloads; defaults to the current working directory.
+     * @param string      $databaseFile SQLite database file used for the download cache.
      */
     public function __construct(
         /** Base directory under which dated download folders are created. */
         private ?string $outputRoot = null,
+        /** SQLite database file holding the download_cache table. */
+        private string $databaseFile = 'data/inane-fw.sqlite',
     ) {}
 
     /**
@@ -149,10 +150,9 @@ final readonly class PornPixDownloader {
 
         $outputRoot = $this->outputRoot ?? getcwd() ?: '.';
 
-        // The cache file stores the last downloaded URL so repeat runs are skipped.
-        $cacheFile = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.cache';
-        $cachedUrl = is_file($cacheFile) ? trim((string)file_get_contents($cacheFile)) : '';
-        if (hash_equals($pageUrl, $cachedUrl)) {
+        // A stored URL means the page was already downloaded (cache hit).
+        $pdo = $this->openCache();
+        if ($this->isCached($pdo, $pageUrl)) {
             Cli::line("Already downloaded: $pageUrl");
 
             return [];
@@ -222,13 +222,46 @@ final readonly class PornPixDownloader {
 
         $bar->finish();
 
-        if (file_put_contents($cacheFile, $pageUrl . PHP_EOL, LOCK_EX) === false) {
-            throw new RuntimeException("Could not write cache file: $cacheFile");
-        }
+        $pdo->prepare('INSERT OR IGNORE INTO download_cache (url) VALUES (:url)')->execute(['url' => $pageUrl]);
 
         Cli::line('Finished: saved ' . count($saved) . " of $total image(s) to $targetDirectory.");
 
         return $saved;
+    }
+
+    /**
+     * Open the cache database, creating the download_cache table if missing.
+     *
+     * @return PDO Database connection.
+     *
+     * @throws RuntimeException If the database cannot be opened.
+     */
+    private function openCache(): PDO {
+        try {
+            $pdo = new PDO('sqlite:' . $this->databaseFile, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $pdo->exec('CREATE TABLE IF NOT EXISTS download_cache (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL UNIQUE, created INTEGER NOT NULL DEFAULT (UNIXEPOCH()))');
+        } catch (PDOException $e) {
+            throw new RuntimeException('Could not open download cache: ' . $e->getMessage(), 0, $e);
+        }
+
+        return $pdo;
+    }
+
+    /**
+     * Check whether a page URL is already in the cache.
+     *
+     * @param PDO    $pdo Cache connection.
+     * @param string $url Page URL.
+     *
+     * @return bool True on a cache hit.
+     *
+     * @throws PDOException If the query fails.
+     */
+    private function isCached(PDO $pdo, string $url): bool {
+        $statement = $pdo->prepare('SELECT 1 FROM download_cache WHERE url = :url');
+        $statement->execute(['url' => $url]);
+
+        return $statement->fetchColumn() !== false;
     }
 
     /**
