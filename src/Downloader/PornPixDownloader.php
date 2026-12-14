@@ -146,16 +146,12 @@ final readonly class PornPixDownloader {
         }
 
         $outputRoot = $this->outputRoot ?? getcwd() ?: '.';
-        $targetDirectory = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . date('Y-m-d') . DIRECTORY_SEPARATOR . $directoryName;
-        if (!is_dir($targetDirectory) && !mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
-            throw new RuntimeException("Could not create download directory: $targetDirectory");
-        }
 
         // The cache file stores the last downloaded URL so repeat runs are skipped.
         $cacheFile = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.cache';
         $cachedUrl = is_file($cacheFile) ? trim((string)file_get_contents($cacheFile)) : '';
         if (hash_equals($pageUrl, $cachedUrl)) {
-            echo "Already downloaded: $targetDirectory" . PHP_EOL;
+            echo "Already downloaded: $pageUrl" . PHP_EOL;
 
             return [];
         }
@@ -163,6 +159,11 @@ final readonly class PornPixDownloader {
         $links = $xpath->query('//*[@id="main"]//li//a[@href]');
         if ($links === false) {
             throw new RuntimeException('Could not find image links in #main.');
+        }
+
+        $targetDirectory = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . date('Y-m-d') . DIRECTORY_SEPARATOR . $directoryName;
+        if (!is_dir($targetDirectory) && !mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
+            throw new RuntimeException("Could not create download directory: $targetDirectory");
         }
 
         $total = $links->length;

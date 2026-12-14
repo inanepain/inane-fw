@@ -12,3 +12,4 @@ phpdoc/
 *.min.js.gz
 *.min.mjs.gz
 *.min.css.gz
+/gallery/
