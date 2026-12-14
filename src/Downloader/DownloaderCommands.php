@@ -24,6 +24,7 @@ namespace Knot\Downloader;
 
 use Inane\Console\Command\Argument;
 use Inane\Console\Command\Command;
+use Inane\Console\Command\Option;
 
 /**
  * DownloaderCommands
@@ -38,6 +39,7 @@ class DownloaderCommands {
      *
      * @param string      $url        Gallery page URL.
      * @param null|string $outputRoot Root directory the gallery folder is created in.
+     * @param bool        $ignoreCache Download even if the URL is already cached.
      *
      * @return int Exit code, 0 on success.
      *
@@ -49,10 +51,12 @@ class DownloaderCommands {
         #[Argument('Gallery URL', required: true)]
         string $url,
         #[Argument('Output root', required: false, default: 'gallery')]
-        ?string $outputRoot = 'gallery'
+        ?string $outputRoot = 'gallery',
+        #[Option('ignore-cache', 'i', 'Ignore the download cache', valueless: true)]
+        bool $ignoreCache = false,
     ): int {
         // Downloader creates the gallery folder under the output root and saves each image.
-        new PornPixDownloader($outputRoot)->downloadImagesFromPage($url);
+        new PornPixDownloader($outputRoot, ignoreCache: $ignoreCache)->downloadImagesFromPage($url);
         // Failures surface as exceptions, so reaching here means success.
         return 0;
     }

@@ -94,12 +94,15 @@ final readonly class PornPixDownloader {
     /**
      * @param string|null $outputRoot   Base directory for downloads; defaults to the current working directory.
      * @param DownloadCacheTable $cache Table of already downloaded page URLs.
+     * @param bool $ignoreCache         Download even when the page URL is already cached.
      */
     public function __construct(
         /** Base directory under which dated download folders are created. */
         private ?string $outputRoot = null,
         /** Table of already downloaded page URLs. */
         private DownloadCacheTable $cache = new DownloadCacheTable(),
+        /** Whether to bypass the download cache check. */
+        private bool $ignoreCache = false,
     ) {}
 
     /**
@@ -123,7 +126,7 @@ final readonly class PornPixDownloader {
         }
 
         // A stored URL means the page was already downloaded (cache hit).
-        if ($this->cache->fetch($pageUrl) !== false) {
+        if (!$this->ignoreCache && $this->cache->fetch($pageUrl) !== false) {
             Cli::line("Already downloaded: $pageUrl");
 
             return [];
