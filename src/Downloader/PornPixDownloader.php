@@ -26,6 +26,7 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Inane\Cli\Cli;
+use Inane\Cli\Progress\Bar;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -170,6 +171,7 @@ final readonly class PornPixDownloader {
         $total = $links->length;
         Cli::line("Found $total image link(s) for $heading.");
 
+        $bar = new Bar($heading, $total);
         $saved = [];
         $usedNames = [];
         $processed = 0;
@@ -180,15 +182,16 @@ final readonly class PornPixDownloader {
             $processed++;
             $imageUrl = $this->resolveUrl($pageUrl, trim($link->getAttribute('href')));
             if ($imageUrl === null) {
-                Cli::line("[$processed/$total] Skipping invalid image link.");
+                Cli::err("[$processed/$total] Skipping invalid image link.");
+                $bar->tick(1, "[$processed/$total] $heading");
                 continue;
             }
 
-            Cli::line("[$processed/$total] Downloading $imageUrl");
             try {
                 $image = $this->fetchUrl($imageUrl);
             } catch (RuntimeException) {
                 Cli::err("[$processed/$total] Failed to download image.");
+                $bar->tick(1, "[$processed/$total] $heading");
                 continue;
             }
 
@@ -210,11 +213,14 @@ final readonly class PornPixDownloader {
             $destination = $targetDirectory . DIRECTORY_SEPARATOR . $name;
             if (file_put_contents($destination, $image, LOCK_EX) === false) {
                 Cli::err("[$processed/$total] Could not save $name.");
+                $bar->tick(1, "[$processed/$total] $heading");
                 continue;
             }
             $saved[] = $destination;
-            Cli::line("[$processed/$total] Saved $name.");
+            $bar->tick(1, "[$processed/$total] $heading");
         }
+
+        $bar->finish();
 
         if (file_put_contents($cacheFile, $pageUrl . PHP_EOL, LOCK_EX) === false) {
             throw new RuntimeException("Could not write cache file: $cacheFile");
