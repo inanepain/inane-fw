@@ -1,7 +1,7 @@
 <?php
 
 /**
- * PornpixDownloader
+ * PornPixDownloader
  *
  * Inane Library
  *
@@ -11,8 +11,8 @@
  * PHP version 8.6
  *
  * @author   Philip Michael Raab <philip@inane.co.za>
- * @package  inanepain\pornpix-downloader
- * @category pornpix-downloader
+ * @package  inanepain\downloader
+ * @category downloader
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
@@ -20,9 +20,10 @@
 
 declare(strict_types = 1);
 
-namespace Knot\Downloaders;
+namespace Knot\Downloader;
 
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 use InvalidArgumentException;
 use RuntimeException;
@@ -85,19 +86,30 @@ use const PHP_URL_PATH;
 use const PHP_URL_SCHEME;
 
 /**
- * PornpixDownloader
+ * PornPixDownloader
  *
  * inane-fw
  *
- * @version 0.1.0 ${CARET}
+ * @version 0.1.0
  */
-final class PornpixDownloader {
-    public function __construct(private ?string $outputRoot = null) {}
+final readonly class PornPixDownloader {
+    /**
+     * @param string|null $outputRoot Base directory for downloads; defaults to the current working directory.
+     */
+    public function __construct(
+        /** Base directory under which dated download folders are created. */
+        private ?string $outputRoot = null,
+    ) {}
 
     /**
      * Download images linked by `#main li a` into a directory named from the page's h1.
      *
+     * @param string $pageUrl HTTP(S) URL of the gallery page.
+     *
      * @return list<string> Paths of successfully downloaded files.
+     *
+     * @throws InvalidArgumentException If the URL is not a valid HTTP(S) URL.
+     * @throws RuntimeException If the page cannot be fetched, parsed or written to disk.
      */
     public function downloadImagesFromPage(string $pageUrl): array {
         if (!filter_var($pageUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($pageUrl, PHP_URL_SCHEME)), [
@@ -107,6 +119,7 @@ final class PornpixDownloader {
             throw new InvalidArgumentException('A valid HTTP or HTTPS page URL is required.');
         }
 
+        // Fetch the page and parse it quietly, as real-world HTML is rarely valid.
         $html = $this->fetchUrl($pageUrl);
         $previous = libxml_use_internal_errors(true);
         try {
@@ -125,7 +138,8 @@ final class PornpixDownloader {
             throw new RuntimeException('The page does not contain a non-empty h1 title.');
         }
 
-        $directoryName = preg_replace('/[<>:"\/\\|?*\x00-\x1F]/u', '_', $heading) ?? '';
+        // Sanitise the h1 title into a safe directory name.
+        $directoryName = preg_replace('/[<>:"\/|?*\x00-\x1F]/u', '_', $heading) ?? '';
         $directoryName = trim($directoryName, " .\t\n\r\0\x0B");
         if ($directoryName === '' || $directoryName === '.' || $directoryName === '..') {
             $directoryName = 'downloads';
@@ -134,13 +148,14 @@ final class PornpixDownloader {
         $outputRoot = $this->outputRoot ?? getcwd() ?: '.';
         $targetDirectory = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . date('Y-m-d') . DIRECTORY_SEPARATOR . $directoryName;
         if (!is_dir($targetDirectory) && !mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
-            throw new RuntimeException("Could not create download directory: {$targetDirectory}");
+            throw new RuntimeException("Could not create download directory: $targetDirectory");
         }
 
+        // The cache file stores the last downloaded URL so repeat runs are skipped.
         $cacheFile = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.cache';
         $cachedUrl = is_file($cacheFile) ? trim((string)file_get_contents($cacheFile)) : '';
         if (hash_equals($pageUrl, $cachedUrl)) {
-            echo "Already downloaded: {$targetDirectory}" . PHP_EOL;
+            echo "Already downloaded: $targetDirectory" . PHP_EOL;
 
             return [];
         }
@@ -151,7 +166,7 @@ final class PornpixDownloader {
         }
 
         $total = $links->length;
-        echo "Found {$total} image link(s) for {$heading}." . PHP_EOL;
+        echo "Found $total image link(s) for $heading." . PHP_EOL;
 
         $saved = [];
         $usedNames = [];
@@ -163,18 +178,19 @@ final class PornpixDownloader {
             $processed++;
             $imageUrl = $this->resolveUrl($pageUrl, trim($link->getAttribute('href')));
             if ($imageUrl === null) {
-                echo "[{$processed}/{$total}] Skipping invalid image link." . PHP_EOL;
+                echo "[$processed/$total] Skipping invalid image link." . PHP_EOL;
                 continue;
             }
 
-            echo "[{$processed}/{$total}] Downloading {$imageUrl}" . PHP_EOL;
+            echo "[$processed/$total] Downloading $imageUrl" . PHP_EOL;
             try {
                 $image = $this->fetchUrl($imageUrl);
             } catch (RuntimeException) {
-                echo "[{$processed}/{$total}] Failed to download image." . PHP_EOL;
+                echo "[$processed/$total] Failed to download image." . PHP_EOL;
                 continue;
             }
 
+            // Derive a safe file name, suffixing duplicates with a counter.
             $path = (string)parse_url($imageUrl, PHP_URL_PATH);
             $name = basename($path);
             if ($name === '' || $name === '/' || $name === '.') {
@@ -191,26 +207,35 @@ final class PornpixDownloader {
 
             $destination = $targetDirectory . DIRECTORY_SEPARATOR . $name;
             if (file_put_contents($destination, $image, LOCK_EX) === false) {
-                echo "[{$processed}/{$total}] Could not save {$name}." . PHP_EOL;
+                echo "[$processed/$total] Could not save $name." . PHP_EOL;
                 continue;
             }
             $saved[] = $destination;
-            echo "[{$processed}/{$total}] Saved {$name}." . PHP_EOL;
+            echo "[$processed/$total] Saved $name." . PHP_EOL;
         }
 
         if (file_put_contents($cacheFile, $pageUrl . PHP_EOL, LOCK_EX) === false) {
-            throw new RuntimeException("Could not write cache file: {$cacheFile}");
+            throw new RuntimeException("Could not write cache file: $cacheFile");
         }
 
-        echo 'Finished: saved ' . count($saved) . " of {$total} image(s) to {$targetDirectory}." . PHP_EOL;
+        echo 'Finished: saved ' . count($saved) . " of $total image(s) to $targetDirectory." . PHP_EOL;
 
         return $saved;
     }
 
+    /**
+     * Fetch a URL over HTTP(S) and return the response body.
+     *
+     * @param string $url Absolute HTTP(S) URL.
+     *
+     * @return string Response body.
+     *
+     * @throws RuntimeException If the request fails or returns a non-2xx status.
+     */
     private function fetchUrl(string $url): string {
         $handle = curl_init($url);
         if ($handle === false) {
-            throw new RuntimeException('Could not initialize the HTTP request.');
+            throw new RuntimeException('Could not initialise the HTTP request.');
         }
 
         curl_setopt_array($handle, [
@@ -228,15 +253,23 @@ final class PornpixDownloader {
         $status = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
 
-        echo (string)$url . PHP_EOL;
+        echo $url . PHP_EOL;
 
         if (!is_string($body) || $status < 200 || $status >= 300) {
-            throw new RuntimeException("Request failed for {$url} (HTTP {$status}): {$error}");
+            throw new RuntimeException("Request failed for $url (HTTP $status): $error");
         }
 
         return $body;
     }
 
+    /**
+     * Resolve a link reference against a base URL.
+     *
+     * @param string $baseUrl   Page URL used as the base.
+     * @param string $reference Raw href value.
+     *
+     * @return string|null Absolute URL, or null when the reference is unusable.
+     */
     private function resolveUrl(string $baseUrl, string $reference): ?string {
         if ($reference === '' || str_starts_with($reference, '#') || str_starts_with($reference, 'data:')) {
             return null;
