@@ -107,7 +107,9 @@
         "ext-gd": "*",
         "ext-ctype": "*",
         "ext-simplexml": "*",
-        "ext-pdo": "*"
+        "ext-pdo": "*",
+        "ext-curl": "*",
+        "ext-dom": "*"
     },
     "require-dev": {
         "phpunit/phpunit": "*"

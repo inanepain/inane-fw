@@ -1,0 +1,283 @@
+<?php
+
+/**
+ * PornpixDownloader
+ *
+ * Inane Library
+ *
+ * $Id$
+ * $Date$
+ *
+ * PHP version 8.6
+ *
+ * @author   Philip Michael Raab <philip@inane.co.za>
+ * @package  inanepain\pornpix-downloader
+ * @category pornpix-downloader
+ *
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
+ */
+
+declare(strict_types = 1);
+
+namespace Knot\Downloaders;
+
+use DOMDocument;
+use DOMXPath;
+use InvalidArgumentException;
+use RuntimeException;
+
+use function array_pop;
+use function basename;
+use function count;
+use function curl_error;
+use function curl_exec;
+use function curl_getinfo;
+use function curl_init;
+use function curl_setopt_array;
+use function date;
+use function dirname;
+use function explode;
+use function file_get_contents;
+use function file_put_contents;
+use function filter_var;
+use function getcwd;
+use function hash_equals;
+use function implode;
+use function in_array;
+use function is_array;
+use function is_dir;
+use function is_file;
+use function is_string;
+use function libxml_clear_errors;
+use function libxml_use_internal_errors;
+use function mkdir;
+use function parse_url;
+use function pathinfo;
+use function preg_match;
+use function preg_replace;
+use function rawurldecode;
+use function rtrim;
+use function strtolower;
+use function trim;
+
+use const CURLINFO_RESPONSE_CODE;
+use const CURLOPT_CONNECTTIMEOUT;
+use const CURLOPT_FOLLOWLOCATION;
+use const CURLOPT_MAXREDIRS;
+use const CURLOPT_PROTOCOLS;
+use const CURLOPT_REDIR_PROTOCOLS;
+use const CURLOPT_RETURNTRANSFER;
+use const CURLOPT_TIMEOUT;
+use const CURLOPT_USERAGENT;
+use const CURLPROTO_HTTP;
+use const CURLPROTO_HTTPS;
+use const DIRECTORY_SEPARATOR;
+use const FILTER_VALIDATE_URL;
+use const LIBXML_NOERROR;
+use const LIBXML_NONET;
+use const LIBXML_NOWARNING;
+use const LOCK_EX;
+use const PATHINFO_EXTENSION;
+use const PATHINFO_FILENAME;
+use const PHP_EOL;
+use const PHP_URL_PATH;
+use const PHP_URL_SCHEME;
+
+/**
+ * PornpixDownloader
+ *
+ * inane-fw
+ *
+ * @version 0.1.0 ${CARET}
+ */
+final class PornpixDownloader {
+    public function __construct(private ?string $outputRoot = null) {}
+
+    /**
+     * Download images linked by `#main li a` into a directory named from the page's h1.
+     *
+     * @return list<string> Paths of successfully downloaded files.
+     */
+    public function downloadImagesFromPage(string $pageUrl): array {
+        if (!filter_var($pageUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($pageUrl, PHP_URL_SCHEME)), [
+                'http',
+                'https',
+            ], true)) {
+            throw new InvalidArgumentException('A valid HTTP or HTTPS page URL is required.');
+        }
+
+        $html = $this->fetchUrl($pageUrl);
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $document = new DOMDocument();
+            if (!$document->loadHTML($html, LIBXML_NONET | LIBXML_NOWARNING | LIBXML_NOERROR)) {
+                throw new RuntimeException('Could not parse the page HTML.');
+            }
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+
+        $xpath = new DOMXPath($document);
+        $heading = trim($xpath->evaluate('string((//h1)[1])'));
+        if ($heading === '') {
+            throw new RuntimeException('The page does not contain a non-empty h1 title.');
+        }
+
+        $directoryName = preg_replace('/[<>:"\/\\|?*\x00-\x1F]/u', '_', $heading) ?? '';
+        $directoryName = trim($directoryName, " .\t\n\r\0\x0B");
+        if ($directoryName === '' || $directoryName === '.' || $directoryName === '..') {
+            $directoryName = 'downloads';
+        }
+
+        $outputRoot = $this->outputRoot ?? getcwd() ?: '.';
+        $targetDirectory = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . date('Y-m-d') . DIRECTORY_SEPARATOR . $directoryName;
+        if (!is_dir($targetDirectory) && !mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
+            throw new RuntimeException("Could not create download directory: {$targetDirectory}");
+        }
+
+        $cacheFile = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.cache';
+        $cachedUrl = is_file($cacheFile) ? trim((string)file_get_contents($cacheFile)) : '';
+        if (hash_equals($pageUrl, $cachedUrl)) {
+            echo "Already downloaded: {$targetDirectory}" . PHP_EOL;
+
+            return [];
+        }
+
+        $links = $xpath->query('//*[@id="main"]//li//a[@href]');
+        if ($links === false) {
+            throw new RuntimeException('Could not find image links in #main.');
+        }
+
+        $total = $links->length;
+        echo "Found {$total} image link(s) for {$heading}." . PHP_EOL;
+
+        $saved = [];
+        $usedNames = [];
+        $processed = 0;
+        foreach($links as $link) {
+            if (!$link instanceof DOMElement) {
+                continue;
+            }
+            $processed++;
+            $imageUrl = $this->resolveUrl($pageUrl, trim($link->getAttribute('href')));
+            if ($imageUrl === null) {
+                echo "[{$processed}/{$total}] Skipping invalid image link." . PHP_EOL;
+                continue;
+            }
+
+            echo "[{$processed}/{$total}] Downloading {$imageUrl}" . PHP_EOL;
+            try {
+                $image = $this->fetchUrl($imageUrl);
+            } catch (RuntimeException) {
+                echo "[{$processed}/{$total}] Failed to download image." . PHP_EOL;
+                continue;
+            }
+
+            $path = (string)parse_url($imageUrl, PHP_URL_PATH);
+            $name = basename($path);
+            if ($name === '' || $name === '/' || $name === '.') {
+                $name = 'image-' . (count($saved) + 1) . '.jpg';
+            }
+            $name = preg_replace('/[^A-Za-z0-9._-]+/', '_', rawurldecode($name)) ?: 'image.jpg';
+            $stem = pathinfo($name, PATHINFO_FILENAME);
+            $extension = pathinfo($name, PATHINFO_EXTENSION);
+            $key = strtolower($name);
+            $usedNames[$key] = ($usedNames[$key] ?? 0) + 1;
+            if ($usedNames[$key] > 1) {
+                $name = $stem . '-' . $usedNames[$key] . ($extension !== '' ? '.' . $extension : '');
+            }
+
+            $destination = $targetDirectory . DIRECTORY_SEPARATOR . $name;
+            if (file_put_contents($destination, $image, LOCK_EX) === false) {
+                echo "[{$processed}/{$total}] Could not save {$name}." . PHP_EOL;
+                continue;
+            }
+            $saved[] = $destination;
+            echo "[{$processed}/{$total}] Saved {$name}." . PHP_EOL;
+        }
+
+        if (file_put_contents($cacheFile, $pageUrl . PHP_EOL, LOCK_EX) === false) {
+            throw new RuntimeException("Could not write cache file: {$cacheFile}");
+        }
+
+        echo 'Finished: saved ' . count($saved) . " of {$total} image(s) to {$targetDirectory}." . PHP_EOL;
+
+        return $saved;
+    }
+
+    private function fetchUrl(string $url): string {
+        $handle = curl_init($url);
+        if ($handle === false) {
+            throw new RuntimeException('Could not initialize the HTTP request.');
+        }
+
+        curl_setopt_array($handle, [
+            CURLOPT_RETURNTRANSFER  => true,
+            CURLOPT_FOLLOWLOCATION  => true,
+            CURLOPT_MAXREDIRS       => 5,
+            CURLOPT_CONNECTTIMEOUT  => 10,
+            CURLOPT_TIMEOUT         => 60,
+            CURLOPT_USERAGENT       => 'PHP image downloader/1.0',
+            CURLOPT_PROTOCOLS       => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        ]);
+
+        $body = curl_exec($handle);
+        $status = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($handle);
+
+        echo (string)$url . PHP_EOL;
+
+        if (!is_string($body) || $status < 200 || $status >= 300) {
+            throw new RuntimeException("Request failed for {$url} (HTTP {$status}): {$error}");
+        }
+
+        return $body;
+    }
+
+    private function resolveUrl(string $baseUrl, string $reference): ?string {
+        if ($reference === '' || str_starts_with($reference, '#') || str_starts_with($reference, 'data:')) {
+            return null;
+        }
+
+        if (preg_match('~^https?://~i', $reference)) {
+            return $reference;
+        }
+
+        $base = parse_url($baseUrl);
+        if (!is_array($base) || !isset($base['scheme'], $base['host'])) {
+            return null;
+        }
+        $origin = $base['scheme'] . '://' . $base['host'] . (isset($base['port']) ? ':' . $base['port'] : '');
+        if (str_starts_with($reference, '//')) {
+            return $base['scheme'] . ':' . $reference;
+        }
+        if (str_starts_with($reference, '?')) {
+            return $origin . ($base['path'] ?? '/') . $reference;
+        }
+
+        $path = (string)parse_url($reference, PHP_URL_PATH);
+        $suffix = preg_replace('/^[^?#]*/', '', $reference) ?? '';
+        if (str_starts_with($path, '/')) {
+            return $origin . $path . $suffix;
+        }
+
+        $basePath = $base['path'] ?? '/';
+        $directory = str_ends_with($basePath, '/') ? $basePath : dirname($basePath) . '/';
+        $segments = [];
+        foreach(explode('/', $directory . $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                array_pop($segments);
+            } else {
+                $segments[] = $segment;
+            }
+        }
+
+        return $origin . '/' . implode('/', $segments) . $suffix;
+    }
+}
