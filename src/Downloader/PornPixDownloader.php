@@ -22,9 +22,10 @@ declare(strict_types = 1);
 
 namespace Knot\Downloader;
 
-use DOMDocument;
-use DOMElement;
-use DOMXPath;
+use Dom\Element;
+use Dom\HTMLDocument;
+use DOMException;
+use Exception;
 use Inane\Cli\Cli;
 use Inane\Cli\Progress\Bar;
 use InvalidArgumentException;
@@ -52,8 +53,6 @@ use function in_array;
 use function is_array;
 use function is_dir;
 use function is_string;
-use function libxml_clear_errors;
-use function libxml_use_internal_errors;
 use function mkdir;
 use function parse_url;
 use function pathinfo;
@@ -78,8 +77,6 @@ use const CURLPROTO_HTTPS;
 use const DIRECTORY_SEPARATOR;
 use const FILTER_VALIDATE_URL;
 use const LIBXML_NOERROR;
-use const LIBXML_NONET;
-use const LIBXML_NOWARNING;
 use const LOCK_EX;
 use const PATHINFO_EXTENSION;
 use const PATHINFO_FILENAME;
@@ -114,6 +111,8 @@ final readonly class PornPixDownloader {
      *
      * @throws InvalidArgumentException If the URL is not a valid HTTP(S) URL.
      * @throws RuntimeException If the page cannot be fetched, parsed or written to disk.
+     * @throws DOMException
+     * @throws Exception
      */
     public function downloadImagesFromPage(string $pageUrl): array {
         if (!filter_var($pageUrl, FILTER_VALIDATE_URL) || !in_array(strtolower((string)parse_url($pageUrl, PHP_URL_SCHEME)), [
@@ -131,20 +130,9 @@ final readonly class PornPixDownloader {
         }
 
         // Fetch the page and parse it quietly, as real-world HTML is rarely valid.
-        $html = $this->fetchUrl($pageUrl);
-        $previous = libxml_use_internal_errors(true);
-        try {
-            $document = new DOMDocument();
-            if (!$document->loadHTML($html, LIBXML_NONET | LIBXML_NOWARNING | LIBXML_NOERROR)) {
-                throw new RuntimeException('Could not parse the page HTML.');
-            }
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previous);
-        }
+        $document = HTMLDocument::createFromString($this->fetchUrl($pageUrl), LIBXML_NOERROR);
 
-        $xpath = new DOMXPath($document);
-        $heading = trim($xpath->evaluate('string((//h1)[1])'));
+        $heading = trim($document->querySelector('h1')?->textContent ?? '');
         if ($heading === '') {
             throw new RuntimeException('The page does not contain a non-empty h1 title.');
         }
@@ -158,10 +146,7 @@ final readonly class PornPixDownloader {
 
         $outputRoot = $this->outputRoot ?? getcwd() ?: '.';
 
-        $links = $xpath->query('//*[@id="main"]//li//a[@href]');
-        if ($links === false) {
-            throw new RuntimeException('Could not find image links in #main.');
-        }
+        $links = $document->querySelectorAll('#main li a[href]');
 
         $targetDirectory = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . date('Y-m-d') . DIRECTORY_SEPARATOR . $directoryName;
         if (!is_dir($targetDirectory) && !mkdir($targetDirectory, 0775, true) && !is_dir($targetDirectory)) {
@@ -176,7 +161,7 @@ final readonly class PornPixDownloader {
         $usedNames = [];
         $processed = 0;
         foreach($links as $link) {
-            if (!$link instanceof DOMElement) {
+            if (!$link instanceof Element) {
                 continue;
             }
             $processed++;
