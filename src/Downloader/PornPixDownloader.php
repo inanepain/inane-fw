@@ -25,6 +25,7 @@ namespace Knot\Downloader;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Inane\Cli\Cli;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -151,7 +152,7 @@ final readonly class PornPixDownloader {
         $cacheFile = rtrim($outputRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . '.cache';
         $cachedUrl = is_file($cacheFile) ? trim((string)file_get_contents($cacheFile)) : '';
         if (hash_equals($pageUrl, $cachedUrl)) {
-            echo "Already downloaded: $pageUrl" . PHP_EOL;
+            Cli::line("Already downloaded: $pageUrl");
 
             return [];
         }
@@ -167,7 +168,7 @@ final readonly class PornPixDownloader {
         }
 
         $total = $links->length;
-        echo "Found $total image link(s) for $heading." . PHP_EOL;
+        Cli::line("Found $total image link(s) for $heading.");
 
         $saved = [];
         $usedNames = [];
@@ -179,15 +180,15 @@ final readonly class PornPixDownloader {
             $processed++;
             $imageUrl = $this->resolveUrl($pageUrl, trim($link->getAttribute('href')));
             if ($imageUrl === null) {
-                echo "[$processed/$total] Skipping invalid image link." . PHP_EOL;
+                Cli::line("[$processed/$total] Skipping invalid image link.");
                 continue;
             }
 
-            echo "[$processed/$total] Downloading $imageUrl" . PHP_EOL;
+            Cli::line("[$processed/$total] Downloading $imageUrl");
             try {
                 $image = $this->fetchUrl($imageUrl);
             } catch (RuntimeException) {
-                echo "[$processed/$total] Failed to download image." . PHP_EOL;
+                Cli::err("[$processed/$total] Failed to download image.");
                 continue;
             }
 
@@ -208,18 +209,18 @@ final readonly class PornPixDownloader {
 
             $destination = $targetDirectory . DIRECTORY_SEPARATOR . $name;
             if (file_put_contents($destination, $image, LOCK_EX) === false) {
-                echo "[$processed/$total] Could not save $name." . PHP_EOL;
+                Cli::err("[$processed/$total] Could not save $name.");
                 continue;
             }
             $saved[] = $destination;
-            echo "[$processed/$total] Saved $name." . PHP_EOL;
+            Cli::line("[$processed/$total] Saved $name.");
         }
 
         if (file_put_contents($cacheFile, $pageUrl . PHP_EOL, LOCK_EX) === false) {
             throw new RuntimeException("Could not write cache file: $cacheFile");
         }
 
-        echo 'Finished: saved ' . count($saved) . " of $total image(s) to $targetDirectory." . PHP_EOL;
+        Cli::line('Finished: saved ' . count($saved) . " of $total image(s) to $targetDirectory.");
 
         return $saved;
     }
@@ -253,8 +254,6 @@ final readonly class PornPixDownloader {
         $body = curl_exec($handle);
         $status = (int)curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
-
-        echo $url . PHP_EOL;
 
         if (!is_string($body) || $status < 200 || $status >= 300) {
             throw new RuntimeException("Request failed for $url (HTTP $status): $error");
