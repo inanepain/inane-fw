@@ -43,6 +43,7 @@ use function curl_setopt_array;
 use function date;
 use function dirname;
 use function explode;
+use function file_exists;
 use function file_put_contents;
 use function filter_var;
 use function getcwd;
@@ -186,14 +187,6 @@ final readonly class PornPixDownloader {
                 continue;
             }
 
-            try {
-                $image = $this->fetchUrl($imageUrl);
-            } catch (RuntimeException) {
-                Cli::err("[$processed/$total] Failed to download image.");
-                $bar->tick(1, "[$processed/$total] $heading");
-                continue;
-            }
-
             // Derive a safe file name, suffixing duplicates with a counter.
             $path = (string)parse_url($imageUrl, PHP_URL_PATH);
             $name = basename($path);
@@ -210,6 +203,20 @@ final readonly class PornPixDownloader {
             }
 
             $destination = $targetDirectory . DIRECTORY_SEPARATOR . $name;
+            if (file_exists($destination)) {
+                Cli::line("[$processed/$total] Skipping existing file $name.");
+                $bar->tick(1, "[$processed/$total] $heading");
+                continue;
+            }
+
+            try {
+                $image = $this->fetchUrl($imageUrl);
+            } catch (RuntimeException) {
+                Cli::err("[$processed/$total] Failed to download image.");
+                $bar->tick(1, "[$processed/$total] $heading");
+                continue;
+            }
+
             if (file_put_contents($destination, $image, LOCK_EX) === false) {
                 Cli::err("[$processed/$total] Could not save $name.");
                 $bar->tick(1, "[$processed/$total] $heading");
