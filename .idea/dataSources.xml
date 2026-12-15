@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourceManagerImpl" format="xml" multifile-model="true">
-    <data-source source="LOCAL" name="inane-fw" uuid="d78c7105-d9f0-4c2c-a2b7-dc7afd248c6c">
+    <data-source source="LOCAL" name="inane-fw" group="inane-fw" uuid="d78c7105-d9f0-4c2c-a2b7-dc7afd248c6c">
       <driver-ref>sqlite.xerial</driver-ref>
       <synchronize>true</synchronize>
       <remarks>Inane framework development</remarks>
@@ -13,7 +13,7 @@
       <working-dir>$ProjectFileDir$</working-dir>
       <init-script>$USER_HOME$/lib/sqlite/init.sql</init-script>
     </data-source>
-    <data-source source="LOCAL" name="inane.db.test" uuid="b787fb2f-19fe-4bdc-b9e6-000535bd6fe1">
+    <data-source source="LOCAL" name="inane.db.test" group="test" uuid="b787fb2f-19fe-4bdc-b9e6-000535bd6fe1">
       <driver-ref>sqlite.xerial</driver-ref>
       <synchronize>true</synchronize>
       <jdbc-driver>org.sqlite.JDBC</jdbc-driver>
@@ -23,6 +23,15 @@
       </jdbc-additional-properties>
       <working-dir>$ProjectFileDir$</working-dir>
       <init-script>$USER_HOME$/lib/sqlite/init.sql</init-script>
+    </data-source>
+    <data-source source="WORKSPACE" name="Workspace" group="Workspace" uuid="e0ca1850-2098-4125-9db3-50fea972a41a">
+      <driver-ref>duckdb</driver-ref>
+      <synchronize>true</synchronize>
+      <remarks>inane-fw-db-workspace</remarks>
+      <jdbc-driver>org.duckdb.DuckDBDriver</jdbc-driver>
+      <jdbc-url>jdbc:duckdb:$PROJECT_DIR$/data/inane-fw.sqlite</jdbc-url>
+      <working-dir>$ProjectFileDir$</working-dir>
+      <code-style-scheme-name>Peep</code-style-scheme-name>
     </data-source>
   </component>
 </project>

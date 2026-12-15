@@ -1,14 +1,13 @@
-CREATE VIEW v_fortunes_category_usage_count as
+CREATE VIEW v_fortunes_category_usage_count AS
 SELECT
-	categories.value,
+	categories."value",
 	COUNT(fortunes.id) AS usageCount
 FROM
 	fortunes,
-	JSON_EACH(details, '$.category') AS categories
+	json_each(details, '$.category') AS categories
 WHERE
-	JSON_VALID(details)
+	json_valid(details)
 GROUP BY
-	categories.value
+	categories."value"
 ORDER BY
 	usageCount DESC;
-

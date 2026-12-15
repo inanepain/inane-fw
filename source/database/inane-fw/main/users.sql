@@ -1,21 +1,11 @@
 CREATE TABLE users (
-	id           INTEGER
-		PRIMARY KEY AUTOINCREMENT,
-	iddepartment INTEGER  DEFAULT 1           NOT NULL
-		CONSTRAINT fk_departments
-			REFERENCES departments (""),
-	username     TEXT(15)                     NOT NULL
-		CONSTRAINT uniq_usernmae
-			UNIQUE,
-	password     TEXT(50) DEFAULT "chAng3M!"  NOT NULL,
-	name         TEXT(20)                     NOT NULL,
-	email        TEXT(20)                     NOT NULL,
-	online       INT      DEFAULT 0           NOT NULL,
-	groups       JSON     DEFAULT '["users"]' NOT NULL,
-	rank         INTEGER  DEFAULT 5           NOT NULL);
-
-CREATE INDEX idx_online
-	ON users (online);
-
-CREATE UNIQUE INDEX idx_username
-	ON users (username);
+	id           BIGINT
+		PRIMARY KEY,
+	iddepartment BIGINT  DEFAULT 1            NOT NULL,
+	username     VARCHAR                      NOT NULL,
+	password     VARCHAR DEFAULT '"chAng3M!"' NOT NULL,
+	name         VARCHAR                      NOT NULL,
+	email        VARCHAR                      NOT NULL,
+	online       BIGINT  DEFAULT 0            NOT NULL,
+	groups       VARCHAR DEFAULT '["users"]'  NOT NULL,
+	rank         BIGINT  DEFAULT 5            NOT NULL);

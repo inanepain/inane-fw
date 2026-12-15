@@ -1,16 +1,16 @@
 CREATE TABLE formulas (
-	name      TEXT(50)                            NOT NULL
+	name      VARCHAR                             NOT NULL
 		PRIMARY KEY,
-	desc      TEXT(200),
-	version   TEXT(40),
-	homepage  TEXT(200),
-	installed INTEGER   DEFAULT 0                 NOT NULL,
-	reviewed  INTEGER   DEFAULT 0                 NOT NULL,
-	tags      TEXT(100) DEFAULT ""                NOT NULL,
-	flag      INTEGER   DEFAULT 0                 NOT NULL,
-	state     TEXT(10)  DEFAULT "update"          NOT NULL,
-	updated   INTEGER   DEFAULT (UNIXEPOCH())     NOT NULL,
-	modified  TEXT      DEFAULT CURRENT_TIMESTAMP NOT NULL);
+	"desc"    VARCHAR,
+	version   VARCHAR,
+	homepage  VARCHAR,
+	installed BIGINT  DEFAULT 0                   NOT NULL,
+	reviewed  BIGINT  DEFAULT 0                   NOT NULL,
+	tags      VARCHAR DEFAULT ''                  NOT NULL,
+	flag      BIGINT  DEFAULT 0                   NOT NULL,
+	state     VARCHAR DEFAULT 'update'            NOT NULL,
+	updated   BIGINT  DEFAULT unixepoch()         NOT NULL,
+	modified  VARCHAR DEFAULT 'CURRENT_TIMESTAMP' NOT NULL);
 
 CREATE INDEX idx_flag
 	ON formulas (flag);

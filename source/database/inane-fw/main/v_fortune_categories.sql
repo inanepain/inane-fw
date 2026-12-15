@@ -1,8 +1,7 @@
-CREATE VIEW v_fortune_categories as
+CREATE VIEW v_fortune_categories AS
 SELECT
 	id,
 	fortune,
-	details->>'$.category'
-from
+	(details ->> '$.category')
+FROM
 	fortunes;
-
