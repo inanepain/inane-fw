@@ -23,6 +23,7 @@ final readonly class Response {
      * @param null|string $onAction Action name that triggers the response.
      * @param null|string $from     Item or type id the action must come from, any when null.
      * @param null|int    $counter  Maximum number of uses, unlimited when null.
+     * @param bool        $accepts  When false a `give` response refuses and the item stays with the giver.
      */
     public function __construct(
         public string $name,
@@ -31,5 +32,6 @@ final readonly class Response {
         public ?string $onAction = null,
         public ?string $from = null,
         public ?int $counter = null,
+        public bool $accepts = true,
     ) {}
 }

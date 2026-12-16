@@ -43,7 +43,7 @@ Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.
 
 === Scenes
 
-* `outputs`: `{ "scene", "label", "requires": [item ids] }`. The scene with no outputs is an end; `ending` is `complete` or `dead`.
+* `outputs`: `{ "scene", "label", "requires": [item ids or requirement objects] }`. The scene with no outputs is an end; `ending` is `complete` or `dead`.
 * `limits.time`: `{ "seconds", "redirect" }`. When time runs out the player goes to `redirect`, or the scene restarts.
 * `limits.requires`: `{ "item", "success", "failure" }` items needed to enter the scene.
 * `rewind`: where a `dead` scene sends the player back to.
@@ -57,6 +57,12 @@ Text may use `+{{reference}}+` or `+{{reference.property}}+`. A bare reference s
 * An action targets `self`, a `type` (the player picks one of that type), or a `scene` (moves the player; only offered where that scene is an exit). `limits.counter` caps its uses.
 * A response runs after an action matching `on.action` (optionally `on.from`, an item or type id). In its script `this` is the item responding and `target` the item that acted.
 * Items that can not be carried act on the character automatically when the scene is entered.
+
+=== Giving items
+
+Giving is built in: no action needs defining. *Give X to Y* appears for a carried item and a person (a non-portable item) in the scene when that person has a response with `"on": { "action": "give" }` matching the item or its type. The response prints its script and the person keeps the item, so it leaves the inventory. A response with `"accepts": false` refuses instead and the player keeps the item.
+
+An item given away can be required by a scene or choice: `{ "item": "silver-coin", "givenTo": "ferryman" }`. A plain item id in `requires` still means the item is carried. The recipient must be a non-portable item. Gifts are saved with the game.
 
 == Time limits
 

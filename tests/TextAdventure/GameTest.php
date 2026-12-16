@@ -28,8 +28,8 @@ final class GameTest extends TestCase {
      *
      * @throws \JsonException If the sample can not be decoded or the copy encoded.
      */
-    private function variant(array $patch): string {
-        $data = array_replace_recursive(json_decode(file_get_contents(self::SAMPLE), true, flags: JSON_THROW_ON_ERROR), $patch);
+    private function variant(array $patch, string $base = self::SAMPLE): string {
+        $data = array_replace_recursive(json_decode(file_get_contents($base), true, flags: JSON_THROW_ON_ERROR), $patch);
         $file = tempnam(sys_get_temp_dir(), 'adv');
         file_put_contents($file, json_encode($data, JSON_THROW_ON_ERROR));
 
@@ -274,20 +274,84 @@ final class GameTest extends TestCase {
         $this->assertStringContainsString("\nCellar\n", $io->text);
     }
 
-    public function testCharacterTalksWithNpcsUsingChosenGender(): void {
+    public function testCharacterTalksWithNpcsAndPaysTheFerryman(): void {
         $game = new GameLoader()->load(self::FERRY);
 
-        // Gender female, trait brave, inn, take coin and feather, give both to Elsa,
-        // back to the harbour, give the coin to Tom, board the ferry.
-        $io = new ScriptedIo([1, 0, 0, 1, 1, 1, 2, 0, 3, 2], ['Ann']);
+        // Female, brave, inn, take coin and feather, offer the feather (refused) and the coin
+        // (declined) to Elsa, back to the harbour, try the ferry unpaid, pay Tom, board.
+        $io = new ScriptedIo([1, 0, 0, 1, 1, 2, 1, 0, 2, 3, 2], ['Ann']);
 
         $this->assertSame(Ending::Complete, new Engine($game, $io, $io)->run());
         $this->assertStringContainsString('A brave female, travelling alone?', $io->text);
         $this->assertStringContainsString('Ann gives Tom the ferryman a polite nod.', $io->text);
-        $this->assertStringContainsString('Elsa the innkeeper bites silver coin', $io->text);
+        $this->assertStringContainsString('You give the grey feather to Elsa the innkeeper.', $io->text);
         $this->assertStringContainsString("I'm not a bird, Ann.", $io->text);
-        $this->assertStringContainsString('Tom the ferryman bites silver coin', $io->text);
+        $this->assertStringContainsString('Elsa the innkeeper pushes silver coin back', $io->text);
+        $this->assertStringContainsString('You need: silver coin given to Tom the ferryman.', $io->text);
+        $this->assertStringContainsString('Tom the ferryman pockets silver coin', $io->text);
         $this->assertStringContainsString('Ann crossed the river', $io->text);
+    }
+
+    public function testGivenItemLeavesInventoryAndIsSaved(): void {
+        $game = new GameLoader()->load(self::FERRY);
+        $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        // Female, brave, inn, take coin, back, give the coin to Tom, save, quit.
+        $first = new ScriptedIo([1, 0, 0, 1, 0, 3, 3, 4], ['Ann']);
+        $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
+
+        $state = $save->read($game);
+        $this->assertSame(['silver-coin' => 'ferryman'], $state->given);
+        $this->assertNotContains('silver-coin', $state->inventory);
+
+        // After resuming, the ferry is no longer locked and the coin is not carried.
+        $second = new ScriptedIo([]);
+
+        try {
+            new Engine($game, $second, $second, save: $save)->run(true);
+            $this->fail('The script should have run out of picks.');
+        } catch (\OutOfBoundsException $e) {
+            $this->assertStringContainsString('Board the ferry', $e->getMessage());
+            $this->assertStringNotContainsString('needs', $e->getMessage());
+        }
+
+        $this->assertStringNotContainsString('You carry', $second->text);
+
+        unlink($save->path);
+        rmdir(dirname($save->path));
+    }
+
+    public function testRefusedGiftStaysInInventory(): void {
+        $game = new GameLoader()->load(self::FERRY);
+        $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        // Female, brave, inn, take coin, give it to Elsa (declined), save, quit.
+        $io = new ScriptedIo([1, 0, 0, 1, 2, 2, 3], ['Ann']);
+        $this->assertNull(new Engine($game, $io, $io, save: $save)->run());
+
+        $state = $save->read($game);
+        $this->assertSame([], $state->given);
+        $this->assertSame(['silver-coin'], $state->inventory);
+
+        unlink($save->path);
+        rmdir(dirname($save->path));
+    }
+
+    public function testGivenToMustBeKnownAndNonPortable(): void {
+        $loader = new GameLoader();
+        $patch  = static fn (string $to): array => ['scenes' => ['harbour' => ['outputs' => [2 => ['requires' => [0 => ['givenTo' => $to]]]]]]];
+
+        try {
+            $loader->load($this->variant($patch('nobody'), self::FERRY));
+            $this->fail('Unknown recipient should be rejected.');
+        } catch (ConfigException $e) {
+            $this->assertStringContainsString("given to unknown item 'nobody'", $e->getMessage());
+        }
+
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessageIsOrContains('can not receive items');
+
+        $loader->load($this->variant($patch('feather'), self::FERRY));
     }
 
     public function testGenderMustBeMaleOrFemale(): void {

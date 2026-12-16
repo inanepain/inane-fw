@@ -249,6 +249,7 @@ final class GameLoader {
                 onAction: isset($on['action']) ? (string)$on['action'] : null,
                 from: isset($on['from']) ? (string)$on['from'] : null,
                 counter: isset($r['limits']['counter']) ? (int)$r['limits']['counter'] : null,
+                accepts: (bool)($r['accepts'] ?? true),
             );
         }
 
@@ -271,6 +272,24 @@ final class GameLoader {
     }
 
     /**
+     * A bare string is an item that must be held.
+     *
+     * @param array<string, mixed>|string $r Raw requirement.
+     */
+    private function buildRequirement(array|string $r): Requirement {
+        if (is_string($r)) {
+            return new Requirement($r);
+        }
+
+        return new Requirement(
+            item: (string)($r['item'] ?? ''),
+            success: (string)($r['success'] ?? ''),
+            failure: (string)($r['failure'] ?? ''),
+            givenTo: isset($r['givenTo']) ? (string)$r['givenTo'] : null,
+        );
+    }
+
+    /**
      * @param array<string, mixed> $s Raw scene.
      *
      * @throws ConfigException If the ending value is unknown.
@@ -285,14 +304,11 @@ final class GameLoader {
         }
 
         $links = array_map(
-            static fn (array $o): Link => new Link((string)($o['scene'] ?? ''), (string)($o['label'] ?? ''), array_map(strval(...), (array)($o['requires'] ?? []))),
+            fn (array $o): Link => new Link((string)($o['scene'] ?? ''), (string)($o['label'] ?? ''), array_map($this->buildRequirement(...), array_values((array)($o['requires'] ?? [])))),
             array_values((array)($s['outputs'] ?? [])),
         );
 
-        $requires = array_map(
-            static fn (array $r): Requirement => new Requirement((string)($r['item'] ?? ''), (string)($r['success'] ?? ''), (string)($r['failure'] ?? '')),
-            array_values((array)($s['limits']['requires'] ?? [])),
-        );
+        $requires = array_map($this->buildRequirement(...), array_values((array)($s['limits']['requires'] ?? [])));
 
         $time = $s['limits']['time'] ?? null;
 

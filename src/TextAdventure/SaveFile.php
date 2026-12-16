@@ -103,6 +103,12 @@ final readonly class SaveFile {
             }
         }
 
+        foreach ($state->given as $itemId => $recipientId) {
+            if (!isset($game->items[$itemId], $game->items[$recipientId])) {
+                throw new SaveException("Save file records an unknown gift '$itemId' to '$recipientId'.");
+            }
+        }
+
         return $state;
     }
 }

@@ -23,6 +23,8 @@ use Knot\TextAdventure\Exception\SaveException;
 use Knot\TextAdventure\Model\Action;
 use Knot\TextAdventure\Model\Game;
 use Knot\TextAdventure\Model\Property;
+use Knot\TextAdventure\Model\Requirement;
+use Knot\TextAdventure\Model\Response;
 use Knot\TextAdventure\Model\Scene;
 
 final class Engine {
@@ -280,12 +282,12 @@ final class Engine {
         $menu = [];
 
         foreach ($scene->links as $link) {
-            $missing = array_values(array_filter($link->requires, fn (string $id): bool => !$this->state->has($id)));
+            $missing = array_values(array_filter($link->requires, fn (Requirement $r): bool => !$this->state->meets($r)));
 
             if ($missing === []) {
                 $menu[] = [$link->label, fn () => $this->go($link->scene)];
             } else {
-                $needs  = implode(', ', array_map($this->resolver->name(...), $missing));
+                $needs  = implode(', ', array_map($this->describeNeed(...), $missing));
                 $menu[] = ["{$link->label} [needs $needs]", fn () => $this->say("You need: $needs.", Tone::Notice)];
             }
         }
@@ -302,6 +304,14 @@ final class Engine {
         foreach ($this->state->inventory as $id) {
             foreach ($this->resolver->actions($id) as $action) {
                 array_push($menu, ...$this->actionEntries($scene, $id, $action));
+            }
+        }
+
+        foreach ($this->state->inventory as $id) {
+            foreach ($this->present($scene) as $recipient) {
+                if (!$this->resolver->portable($recipient) && $this->matching($id, 'give', $recipient) !== []) {
+                    $menu[] = ['Give ' . $this->resolver->name($id) . ' to ' . $this->resolver->name($recipient), fn () => $this->give($id, $recipient)];
+                }
             }
         }
 
@@ -385,7 +395,7 @@ final class Engine {
      * @return list<string>
      */
     private function present(Scene $scene): array {
-        return array_values(array_filter($scene->items, fn (string $id): bool => !$this->state->has($id)));
+        return array_values(array_filter($scene->items, fn (string $id): bool => !$this->state->has($id) && !isset($this->state->given[$id])));
     }
 
     /**
@@ -399,11 +409,13 @@ final class Engine {
     }
 
     /**
-     * Run the responses the target has to an action.
+     * Responses the target has to an action that can still run.
      *
      * @param null|string $responderId Item that was acted on, or null for the character.
+     *
+     * @return list<Response>
      */
-    private function respond(string $actorId, string $actionName, ?string $responderId): void {
+    private function matching(string $actorId, string $actionName, ?string $responderId): array {
         $character = $this->game->character;
         $responses = $responderId === null
             ? ($character === null ? [] : $this->game->types[$character->type]->responses)
@@ -412,15 +424,26 @@ final class Engine {
         $actorType = $this->game->items[$actorId]->type;
         $owner     = $responderId ?? '@character';
 
-        foreach ($responses as $response) {
-            if ($response->onAction !== $actionName || ($response->from !== null && !in_array($response->from, [$actorId, $actorType], true))) {
-                continue;
-            }
+        return array_values(array_filter(
+            $responses,
+            fn (Response $r): bool => $r->onAction === $actionName
+                && ($r->from === null || in_array($r->from, [$actorId, $actorType], true))
+                && $this->state->canUse("$owner.{$r->name}", $r->counter),
+        ));
+    }
 
-            if (!$this->state->canUse("$owner.{$response->name}", $response->counter)) {
-                continue;
-            }
+    /**
+     * Run the responses the target has to an action.
+     *
+     * @param null|string $responderId Item that was acted on, or null for the character.
+     *
+     * @return list<Response> The responses that ran.
+     */
+    private function respond(string $actorId, string $actionName, ?string $responderId): array {
+        $owner = $responderId ?? '@character';
+        $fired = $this->matching($actorId, $actionName, $responderId);
 
+        foreach ($fired as $response) {
             $this->state->markUsed("$owner.{$response->name}");
 
             $subject = $responderId === null ? $this->self() : $this->resolver->entity($responderId);
@@ -428,6 +451,39 @@ final class Engine {
 
             $this->say($this->render($response->script, $subject, $target));
         }
+
+        return $fired;
+    }
+
+    /**
+     * Offer a carried item to someone; they keep it unless a response refuses.
+     */
+    private function give(string $itemId, string $recipientId): void {
+        $this->say('You give the ' . $this->resolver->name($itemId) . ' to ' . $this->resolver->name($recipientId) . '.');
+
+        $fired = $this->respond($itemId, 'give', $recipientId);
+
+        if (!array_any($fired, static fn (Response $r): bool => !$r->accepts)) {
+            $this->state->give($itemId, $recipientId);
+        }
+    }
+
+    private function failureMessage(Requirement $requirement): string {
+        if ($requirement->failure !== '') {
+            return $this->render($requirement->failure);
+        }
+
+        $item = $this->resolver->name($requirement->item);
+
+        return $requirement->givenTo === null
+            ? "You need the $item."
+            : "You have not given the $item to " . $this->resolver->name($requirement->givenTo) . '.';
+    }
+
+    private function describeNeed(Requirement $requirement): string {
+        $item = $this->resolver->name($requirement->item);
+
+        return $requirement->givenTo === null ? $item : "$item given to " . $this->resolver->name($requirement->givenTo);
     }
 
     /**
@@ -439,8 +495,8 @@ final class Engine {
         $scene = $this->game->scenes[$sceneId];
 
         foreach ($scene->requires as $requirement) {
-            if (!$this->state->has($requirement->item)) {
-                $this->say($requirement->failure !== '' ? $this->render($requirement->failure) : 'You need the ' . $this->resolver->name($requirement->item) . '.', Tone::Danger);
+            if (!$this->state->meets($requirement)) {
+                $this->say($this->failureMessage($requirement), Tone::Danger);
 
                 return false;
             }

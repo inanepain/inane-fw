@@ -22,7 +22,7 @@ final readonly class Link {
     /**
      * @param string       $scene    Target scene id.
      * @param string       $label    Choice text shown to the player.
-     * @param list<string> $requires Item ids needed to take this choice.
+     * @param list<Requirement> $requires Items needed to take this choice.
      */
     public function __construct(
         public string $scene,

@@ -8,3 +8,4 @@
 ** scene and game time limits with a live countdown
 ** save and resume
 ** colour output
+** give items away, with responses that accept or refuse, and `givenTo` requirements

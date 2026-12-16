@@ -13,7 +13,11 @@
     "character": {
         "type": "traveller",
         "create": true,
-        "fields": ["name", "gender", "trait"]
+        "fields": [
+            "name",
+            "gender",
+            "trait"
+        ]
     },
     "types": {
         "traveller": {
@@ -27,20 +31,34 @@
                 },
                 "gender": {
                     "description": "Male or female.",
-                    "accepted": ["male", "female"]
+                    "accepted": [
+                        "male",
+                        "female"
+                    ]
                 },
                 "trait": {
                     "description": "Your best quality.",
-                    "accepted": ["brave", "clever", "quick"]
+                    "accepted": [
+                        "brave",
+                        "clever",
+                        "quick"
+                    ]
                 }
             },
             "actions": {},
             "responses": {
                 "nod": {
-                    "on": { "action": "greet", "from": "person" },
+                    "on": {
+                        "action": "greet",
+                        "from": "person"
+                    },
                     "script": "{{self}} gives {{target}} a polite nod.",
-                    "limits": { "counter": 2 },
-                    "target": { "kind": "item" }
+                    "limits": {
+                        "counter": 2
+                    },
+                    "target": {
+                        "kind": "item"
+                    }
                 }
             }
         },
@@ -51,28 +69,38 @@
             "properties": {
                 "mood": {
                     "description": "How they feel tonight.",
-                    "accepted": ["gruff", "friendly"]
+                    "accepted": [
+                        "gruff",
+                        "friendly"
+                    ]
                 }
             },
             "actions": {
                 "greet": {
                     "script": "{{this}} looks you over. \"A {{self.trait}} {{self.gender}}, travelling alone? That's either brave or foolish, {{self}}.\"",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "type", "ref": "traveller" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "type",
+                        "ref": "traveller"
+                    }
                 }
             },
             "responses": {
-                "accept-coin": {
-                    "on": { "action": "give", "from": "silver-coin" },
-                    "script": "{{this}} bites {{target}}, nods and flips it back. \"Honest silver. Thank you, {{self}}.\"",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "item" }
-                },
                 "refuse-feather": {
-                    "on": { "action": "give", "from": "feather" },
-                    "script": "{{this}} stares at {{target}}. \"I'm not a bird, {{self}}.\"",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "item" }
+                    "on": {
+                        "action": "give",
+                        "from": "feather"
+                    },
+                    "script": "{{this}} pushes {{target}} back. \"I'm not a bird, {{self}}.\"",
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "item"
+                    },
+                    "accepts": false
                 }
             }
         },
@@ -80,12 +108,7 @@
             "name": "Gift",
             "description": "Something to offer someone.",
             "properties": {},
-            "actions": {
-                "give": {
-                    "script": "{{self}} offers {{this}} to {{target}}.",
-                    "target": { "kind": "type", "ref": "person" }
-                }
-            },
+            "actions": {},
             "responses": {}
         }
     },
@@ -93,12 +116,43 @@
         "ferryman": {
             "type": "person",
             "name": "Tom the ferryman",
-            "mood": "gruff"
+            "mood": "gruff",
+            "responses": {
+                "accept-coin": {
+                    "on": {
+                        "action": "give",
+                        "from": "silver-coin"
+                    },
+                    "script": "{{this}} pockets {{target}} and nods. \"Honest silver. Thank you, {{self}}. We sail when you are ready.\"",
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "item"
+                    }
+                }
+            }
         },
         "innkeeper": {
             "type": "person",
             "name": "Elsa the innkeeper",
-            "mood": "friendly"
+            "mood": "friendly",
+            "responses": {
+                "decline-coin": {
+                    "on": {
+                        "action": "give",
+                        "from": "silver-coin"
+                    },
+                    "accepts": false,
+                    "script": "{{this}} pushes {{target}} back across the counter. \"Keep it, {{self}}. You will need it for Tom.\"",
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "item"
+                    }
+                }
+            }
         },
         "silver-coin": {
             "type": "gift",
@@ -114,20 +168,44 @@
             "name": "Harbour",
             "description": "Where the game begins.",
             "script": "Lanterns glow along the quay. {{ferryman}} waits by a small boat, and a shuttered inn leans nearby.",
-            "items": ["ferryman"],
+            "items": [
+                "ferryman"
+            ],
             "outputs": [
-                { "scene": "inn", "label": "Knock at the inn" },
-                { "scene": "river", "label": "Wade into the river" },
-                { "scene": "ferry", "label": "Board the ferry", "requires": ["silver-coin"] }
+                {
+                    "scene": "inn",
+                    "label": "Knock at the inn"
+                },
+                {
+                    "scene": "river",
+                    "label": "Wade into the river"
+                },
+                {
+                    "scene": "ferry",
+                    "label": "Board the ferry",
+                    "requires": [
+                        {
+                            "item": "silver-coin",
+                            "givenTo": "ferryman"
+                        }
+                    ]
+                }
             ]
         },
         "inn": {
             "name": "Inn",
             "description": "Where the fare can be found.",
             "script": "A fire crackles. Coins and odds and ends sit on the counter.",
-            "items": ["innkeeper", "silver-coin", "feather"],
+            "items": [
+                "innkeeper",
+                "silver-coin",
+                "feather"
+            ],
             "outputs": [
-                { "scene": "harbour", "label": "Go back to the harbour" }
+                {
+                    "scene": "harbour",
+                    "label": "Go back to the harbour"
+                }
             ]
         },
         "river": {

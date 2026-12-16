@@ -60,15 +60,29 @@ final class ContentCheck {
 
             foreach ($type->actions as $name => $action) {
                 $this->checkTarget($game, $action->target, "Type '$id' action '$name'");
+                $this->checkBuiltIn($name, "Type '$id'");
             }
 
             foreach ($type->responses as $name => $response) {
                 $this->checkTarget($game, $response->target, "Type '$id' response '$name'");
+                $this->checkAccepts($response->accepts, $response->onAction, "Type '$id' response '$name'");
 
                 if ($response->onAction === null) {
                     $this->warnings[] = "Type '$id' response '$name' has no 'on.action' and will never run.";
                 }
             }
+        }
+    }
+
+    private function checkBuiltIn(string $action, string $owner): void {
+        if ($action === 'give') {
+            $this->warnings[] = "$owner defines an action 'give', but giving is built in; define responses to 'give' instead.";
+        }
+    }
+
+    private function checkAccepts(bool $accepts, ?string $onAction, string $where): void {
+        if (!$accepts && $onAction !== 'give') {
+            $this->warnings[] = "$where sets accepts: false, which only matters for responses to 'give'.";
         }
     }
 
@@ -111,10 +125,12 @@ final class ContentCheck {
 
             foreach ($item->actions as $name => $action) {
                 $this->checkTarget($game, $action->target, "Item '$id' action '$name'");
+                $this->checkBuiltIn($name, "Item '$id'");
             }
 
             foreach ($item->responses as $name => $response) {
                 $this->checkTarget($game, $response->target, "Item '$id' response '$name'");
+                $this->checkAccepts($response->accepts, $response->onAction, "Item '$id' response '$name'");
             }
         }
     }
@@ -168,16 +184,23 @@ final class ContentCheck {
                 }
             }
 
-            $needed = [
-                ...array_map(static fn ($r): string => $r->item, $scene->requires),
-                ...array_merge(...array_map(static fn ($l): array => $l->requires, $scene->links)),
-            ];
+            $needed = [...$scene->requires, ...array_merge(...array_map(static fn ($l): array => $l->requires, $scene->links))];
 
-            foreach (array_unique($needed) as $itemId) {
+            foreach ($needed as $requirement) {
+                $itemId = $requirement->item;
+
                 if (!isset($game->items[$itemId])) {
                     $this->errors[] = "Scene '$id' requires unknown item '$itemId'.";
-                } elseif (!in_array($itemId, $supplied, true)) {
-                    $this->warnings[] = "Scene '$id' requires '$itemId', which is not found in any scene.";
+                } elseif (!in_array($itemId, $supplied, true) && !in_array($warning = "Scene '$id' requires '$itemId', which is not found in any scene.", $this->warnings, true)) {
+                    $this->warnings[] = $warning;
+                }
+
+                $to = $requirement->givenTo;
+
+                if ($to !== null && !isset($game->items[$to])) {
+                    $this->errors[] = "Scene '$id' requires '$itemId' given to unknown item '$to'.";
+                } elseif ($to !== null && $game->types[$game->items[$to]->type]?->portable) {
+                    $this->errors[] = "Scene '$id' requires '$itemId' given to '$to', which can not receive items (it must be non-portable).";
                 }
             }
         }
