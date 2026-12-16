@@ -16,8 +16,14 @@
             "description": "Where it starts.",
             "script": "You are in a damp cellar. A staircase leads up and a dark tunnel leads on.",
             "outputs": [
-                { "scene": "stairs", "label": "Climb the stairs" },
-                { "scene": "tunnel", "label": "Enter the tunnel" }
+                {
+                    "scene": "stairs",
+                    "label": "Climb the stairs"
+                },
+                {
+                    "scene": "tunnel",
+                    "label": "Enter the tunnel"
+                }
             ]
         },
         "stairs": {

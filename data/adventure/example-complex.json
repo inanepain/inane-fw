@@ -14,7 +14,11 @@
     "character": {
         "type": "explorer",
         "create": true,
-        "fields": ["name", "trait", "age"]
+        "fields": [
+            "name",
+            "trait",
+            "age"
+        ]
     },
     "types": {
         "explorer": {
@@ -28,7 +32,12 @@
                 },
                 "trait": {
                     "description": "Your best quality.",
-                    "accepted": ["brave", "clever", "quick", "patient"]
+                    "accepted": [
+                        "brave",
+                        "clever",
+                        "quick",
+                        "patient"
+                    ]
                 },
                 "age": {
                     "description": "Your age in years.",
@@ -39,16 +48,27 @@
             "actions": {
                 "shout": {
                     "script": "{{self}} shouts into the dark. The echo takes a long time to return.",
-                    "limits": { "counter": 2 },
-                    "target": { "kind": "self" }
+                    "limits": {
+                        "counter": 2
+                    },
+                    "target": {
+                        "kind": "self"
+                    }
                 }
             },
             "responses": {
                 "startled": {
-                    "on": { "action": "bellow", "from": "creature" },
+                    "on": {
+                        "action": "bellow",
+                        "from": "creature"
+                    },
                     "script": "{{self}} flinches as {{target}} roars.",
-                    "limits": { "counter": 3 },
-                    "target": { "kind": "item" }
+                    "limits": {
+                        "counter": 3
+                    },
+                    "target": {
+                        "kind": "item"
+                    }
                 }
             }
         },
@@ -58,7 +78,11 @@
             "properties": {
                 "material": {
                     "description": "What the key is made of.",
-                    "accepted": ["iron", "brass", "silver"]
+                    "accepted": [
+                        "iron",
+                        "brass",
+                        "silver"
+                    ]
                 }
             },
             "actions": {},
@@ -77,8 +101,12 @@
             "actions": {
                 "light": {
                     "script": "{{self}} lights {{this}}. It burns for {{this.fuel}} minutes.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "self" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "self"
+                    }
                 }
             },
             "responses": {}
@@ -89,19 +117,32 @@
             "properties": {
                 "effect": {
                     "description": "What the contents do.",
-                    "accepted": ["acid", "sleeping draught", "ink"]
+                    "accepted": [
+                        "acid",
+                        "sleeping draught",
+                        "ink"
+                    ]
                 }
             },
             "actions": {
                 "pour": {
                     "script": "{{self}} pours {{this}} over {{target}} and grins as the {{this.effect}} takes effect.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "type", "ref": "creature" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "type",
+                        "ref": "creature"
+                    }
                 },
                 "drink": {
                     "script": "{{self}} drinks {{this}}. That was a mistake.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "self" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "self"
+                    }
                 }
             },
             "responses": {}
@@ -113,22 +154,38 @@
             "properties": {
                 "mood": {
                     "description": "How it feels about you.",
-                    "accepted": ["hostile", "wary", "asleep"]
+                    "accepted": [
+                        "hostile",
+                        "wary",
+                        "asleep"
+                    ]
                 }
             },
             "actions": {
                 "bellow": {
                     "script": "{{this}} bellows, shaking dust from the ceiling.",
-                    "limits": { "counter": 3 },
-                    "target": { "kind": "type", "ref": "explorer" }
+                    "limits": {
+                        "counter": 3
+                    },
+                    "target": {
+                        "kind": "type",
+                        "ref": "explorer"
+                    }
                 }
             },
             "responses": {
                 "recoil": {
-                    "on": { "action": "pour", "from": "vial" },
+                    "on": {
+                        "action": "pour",
+                        "from": "vial"
+                    },
                     "script": "{{this}} recoils from the {{target}} and slumps to the floor.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "item" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "item"
+                    }
                 }
             }
         },
@@ -144,7 +201,9 @@
             "actions": {
                 "read": {
                     "script": "{{self}} reads {{this}}: {{this.text}}",
-                    "target": { "kind": "self" }
+                    "target": {
+                        "kind": "self"
+                    }
                 }
             },
             "responses": {}
@@ -158,8 +217,13 @@
             "actions": {
                 "unlock": {
                     "script": "{{self}} turns {{this}} and the {{target}} swings open.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "scene", "ref": "archive" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "scene",
+                        "ref": "archive"
+                    }
                 }
             }
         },
@@ -215,17 +279,34 @@
             "description": "Where the game begins.",
             "script": "A rotting jetty leads to the observatory. A boathouse sits to one side and the entrance gallery lies ahead.",
             "outputs": [
-                { "scene": "boathouse", "label": "Search the boathouse" },
-                { "scene": "gallery", "label": "Enter the observatory" }
+                {
+                    "scene": "boathouse",
+                    "label": "Search the boathouse"
+                },
+                {
+                    "scene": "gallery",
+                    "label": "Enter the observatory"
+                }
             ]
         },
         "boathouse": {
             "name": "Boathouse",
             "description": "A supply of items, some of them decoys.",
             "script": "Nets, oars and a workbench. A lantern, a few keys and some vials lie among the clutter, and the captain's log is pinned to the wall.",
-            "items": ["storm-lantern", "brass-key", "iron-key", "acid-vial", "sleep-vial", "ink-vial", "captain-log"],
+            "items": [
+                "storm-lantern",
+                "brass-key",
+                "iron-key",
+                "acid-vial",
+                "sleep-vial",
+                "ink-vial",
+                "captain-log"
+            ],
             "outputs": [
-                { "scene": "dock", "label": "Return to the dock" }
+                {
+                    "scene": "dock",
+                    "label": "Return to the dock"
+                }
             ]
         },
         "gallery": {
@@ -233,10 +314,25 @@
             "description": "The hub of the observatory.",
             "script": "Portraits of dead astronomers line the walls. Stairs climb to the dome, a corridor descends to the flooded hall, and a heavy door is marked ARCHIVE.",
             "outputs": [
-                { "scene": "flooded-hall", "label": "Take the flooded corridor" },
-                { "scene": "archive", "label": "Open the archive door", "requires": ["brass-key"] },
-                { "scene": "stairwell", "label": "Climb to the dome" },
-                { "scene": "dock", "label": "Go back to the dock" }
+                {
+                    "scene": "flooded-hall",
+                    "label": "Take the flooded corridor"
+                },
+                {
+                    "scene": "archive",
+                    "label": "Open the archive door",
+                    "requires": [
+                        "brass-key"
+                    ]
+                },
+                {
+                    "scene": "stairwell",
+                    "label": "Climb to the dome"
+                },
+                {
+                    "scene": "dock",
+                    "label": "Go back to the dock"
+                }
             ]
         },
         "flooded-hall": {
@@ -244,7 +340,10 @@
             "description": "A timed scene that redirects on timeout.",
             "script": "Black water rises past your knees. At the far end a lever sticks out of the wall. The water is climbing fast.",
             "limits": {
-                "time": { "seconds": 40, "redirect": "drowned" },
+                "time": {
+                    "seconds": 40,
+                    "redirect": "drowned"
+                },
                 "requires": [
                     {
                         "item": "storm-lantern",
@@ -254,8 +353,14 @@
                 ]
             },
             "outputs": [
-                { "scene": "guardian-den", "label": "Wade across to the lever" },
-                { "scene": "gallery", "label": "Retreat to the gallery" }
+                {
+                    "scene": "guardian-den",
+                    "label": "Wade across to the lever"
+                },
+                {
+                    "scene": "gallery",
+                    "label": "Retreat to the gallery"
+                }
             ]
         },
         "drowned": {
@@ -269,11 +374,27 @@
             "name": "Guardian's den",
             "description": "A scene with a creature that responds to actions.",
             "script": "The Guardian rises from the water, all coral and brass gears. Pour the right thing on it, or run.",
-            "items": ["guardian", "silver-key", "star-chart"],
+            "items": [
+                "guardian",
+                "silver-key",
+                "star-chart"
+            ],
             "outputs": [
-                { "scene": "gallery", "label": "Flee to the gallery" },
-                { "scene": "lever-room", "label": "Slip past the sleeping Guardian", "requires": ["sleep-vial"] },
-                { "scene": "mauled", "label": "Pull the lever" }
+                {
+                    "scene": "gallery",
+                    "label": "Flee to the gallery"
+                },
+                {
+                    "scene": "lever-room",
+                    "label": "Slip past the sleeping Guardian",
+                    "requires": [
+                        "sleep-vial"
+                    ]
+                },
+                {
+                    "scene": "mauled",
+                    "label": "Pull the lever"
+                }
             ]
         },
         "mauled": {
@@ -288,11 +409,22 @@
             "description": "A timed scene that restarts on timeout.",
             "script": "A dial counts down. Set the three brass wheels in the right order before it reaches zero.",
             "limits": {
-                "time": { "seconds": 25 }
+                "time": {
+                    "seconds": 25
+                }
             },
             "outputs": [
-                { "scene": "gallery", "label": "Leave the lever room" },
-                { "scene": "dome", "label": "Throw the main switch", "requires": ["silver-key"] }
+                {
+                    "scene": "gallery",
+                    "label": "Leave the lever room"
+                },
+                {
+                    "scene": "dome",
+                    "label": "Throw the main switch",
+                    "requires": [
+                        "silver-key"
+                    ]
+                }
             ]
         },
         "stairwell": {
@@ -309,8 +441,14 @@
                 ]
             },
             "outputs": [
-                { "scene": "dome", "label": "Climb through the hatch" },
-                { "scene": "gallery", "label": "Go back down" }
+                {
+                    "scene": "dome",
+                    "label": "Climb through the hatch"
+                },
+                {
+                    "scene": "gallery",
+                    "label": "Go back down"
+                }
             ]
         },
         "archive": {
@@ -318,8 +456,14 @@
             "description": "Reached by the brass key unlock action or by choice.",
             "script": "Shelves of brittle charts. One of them marks a way out that avoids the dome entirely.",
             "outputs": [
-                { "scene": "secret-pier", "label": "Follow the chart to the secret pier" },
-                { "scene": "gallery", "label": "Return to the gallery" }
+                {
+                    "scene": "secret-pier",
+                    "label": "Follow the chart to the secret pier"
+                },
+                {
+                    "scene": "gallery",
+                    "label": "Return to the gallery"
+                }
             ]
         },
         "dome": {
@@ -327,8 +471,14 @@
             "description": "The final decision.",
             "script": "The great telescope turns to a star you do not recognise. A lifeboat hangs beside the dome, and a control panel blinks beneath the lens.",
             "outputs": [
-                { "scene": "lifeboat-end", "label": "Take the lifeboat" },
-                { "scene": "collapse", "label": "Fire the telescope" }
+                {
+                    "scene": "lifeboat-end",
+                    "label": "Take the lifeboat"
+                },
+                {
+                    "scene": "collapse",
+                    "label": "Fire the telescope"
+                }
             ]
         },
         "collapse": {

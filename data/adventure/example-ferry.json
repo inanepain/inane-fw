@@ -1,0 +1,147 @@
+{
+    "game": {
+        "name": "The Last Ferry",
+        "description": "Talk your way onto the last ferry out of a foggy harbour town.",
+        "version": "1.0.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "Fog rolls off the river as the harbour bell tolls eleven.",
+        "start": "harbour",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "{{self}} crossed the river on the last ferry. Thanks for playing!"
+    },
+    "character": {
+        "type": "traveller",
+        "create": true,
+        "fields": ["name", "gender", "trait"]
+    },
+    "types": {
+        "traveller": {
+            "name": "Traveller",
+            "description": "The player character.",
+            "properties": {
+                "name": {
+                    "description": "What others call you.",
+                    "accepted": "string",
+                    "validation": "/^[A-Za-z][A-Za-z ]{1,19}$/"
+                },
+                "gender": {
+                    "description": "Male or female.",
+                    "accepted": ["male", "female"]
+                },
+                "trait": {
+                    "description": "Your best quality.",
+                    "accepted": ["brave", "clever", "quick"]
+                }
+            },
+            "actions": {},
+            "responses": {
+                "nod": {
+                    "on": { "action": "greet", "from": "person" },
+                    "script": "{{self}} gives {{target}} a polite nod.",
+                    "limits": { "counter": 2 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "person": {
+            "name": "Person",
+            "description": "Someone who can be spoken to.",
+            "portable": false,
+            "properties": {
+                "mood": {
+                    "description": "How they feel tonight.",
+                    "accepted": ["gruff", "friendly"]
+                }
+            },
+            "actions": {
+                "greet": {
+                    "script": "{{this}} looks you over. \"A {{self.trait}} {{self.gender}}, travelling alone? That's either brave or foolish, {{self}}.\"",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "type", "ref": "traveller" }
+                }
+            },
+            "responses": {
+                "accept-coin": {
+                    "on": { "action": "give", "from": "silver-coin" },
+                    "script": "{{this}} bites {{target}}, nods and flips it back. \"Honest silver. Thank you, {{self}}.\"",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "item" }
+                },
+                "refuse-feather": {
+                    "on": { "action": "give", "from": "feather" },
+                    "script": "{{this}} stares at {{target}}. \"I'm not a bird, {{self}}.\"",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "gift": {
+            "name": "Gift",
+            "description": "Something to offer someone.",
+            "properties": {},
+            "actions": {
+                "give": {
+                    "script": "{{self}} offers {{this}} to {{target}}.",
+                    "target": { "kind": "type", "ref": "person" }
+                }
+            },
+            "responses": {}
+        }
+    },
+    "items": {
+        "ferryman": {
+            "type": "person",
+            "name": "Tom the ferryman",
+            "mood": "gruff"
+        },
+        "innkeeper": {
+            "type": "person",
+            "name": "Elsa the innkeeper",
+            "mood": "friendly"
+        },
+        "silver-coin": {
+            "type": "gift",
+            "name": "silver coin"
+        },
+        "feather": {
+            "type": "gift",
+            "name": "grey feather"
+        }
+    },
+    "scenes": {
+        "harbour": {
+            "name": "Harbour",
+            "description": "Where the game begins.",
+            "script": "Lanterns glow along the quay. {{ferryman}} waits by a small boat, and a shuttered inn leans nearby.",
+            "items": ["ferryman"],
+            "outputs": [
+                { "scene": "inn", "label": "Knock at the inn" },
+                { "scene": "river", "label": "Wade into the river" },
+                { "scene": "ferry", "label": "Board the ferry", "requires": ["silver-coin"] }
+            ]
+        },
+        "inn": {
+            "name": "Inn",
+            "description": "Where the fare can be found.",
+            "script": "A fire crackles. Coins and odds and ends sit on the counter.",
+            "items": ["innkeeper", "silver-coin", "feather"],
+            "outputs": [
+                { "scene": "harbour", "label": "Go back to the harbour" }
+            ]
+        },
+        "river": {
+            "name": "River",
+            "description": "Death by cold water.",
+            "script": "The current takes your legs from under you.",
+            "ending": "dead",
+            "rewind": "harbour"
+        },
+        "ferry": {
+            "name": "Ferry",
+            "description": "The way out.",
+            "script": "{{self}} steps aboard. {{ferryman}} casts off and the harbour lights fade into the fog.",
+            "ending": "complete"
+        }
+    }
+}

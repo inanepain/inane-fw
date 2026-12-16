@@ -21,6 +21,7 @@ final class GameTest extends TestCase {
     private const string SAMPLE  = __DIR__ . '/../../data/adventure/sample.json';
     private const string NORMAL  = __DIR__ . '/../../data/adventure/example-normal.json';
     private const string COMPLEX = __DIR__ . '/../../data/adventure/example-complex.json';
+    private const string FERRY   = __DIR__ . '/../../data/adventure/example-ferry.json';
 
     /**
      * @param array<string, mixed> $patch Replacements applied to the sample config.
@@ -271,5 +272,28 @@ final class GameTest extends TestCase {
         new Engine($game, $io, $io)->run();
 
         $this->assertStringContainsString("\nCellar\n", $io->text);
+    }
+
+    public function testCharacterTalksWithNpcsUsingChosenGender(): void {
+        $game = new GameLoader()->load(self::FERRY);
+
+        // Gender female, trait brave, inn, take coin and feather, give both to Elsa,
+        // back to the harbour, give the coin to Tom, board the ferry.
+        $io = new ScriptedIo([1, 0, 0, 1, 1, 1, 2, 0, 3, 2], ['Ann']);
+
+        $this->assertSame(Ending::Complete, new Engine($game, $io, $io)->run());
+        $this->assertStringContainsString('A brave female, travelling alone?', $io->text);
+        $this->assertStringContainsString('Ann gives Tom the ferryman a polite nod.', $io->text);
+        $this->assertStringContainsString('Elsa the innkeeper bites silver coin', $io->text);
+        $this->assertStringContainsString("I'm not a bird, Ann.", $io->text);
+        $this->assertStringContainsString('Tom the ferryman bites silver coin', $io->text);
+        $this->assertStringContainsString('Ann crossed the river', $io->text);
+    }
+
+    public function testGenderMustBeMaleOrFemale(): void {
+        $game = $game = new GameLoader()->load(self::FERRY);
+
+        $this->assertSame(['male', 'female'], $game->types['traveller']->properties['gender']->accepted);
+        $this->assertNotNull($game->types['traveller']->properties['gender']->check('other'));
     }
 }

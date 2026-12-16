@@ -13,7 +13,10 @@
     "character": {
         "type": "adventurer",
         "create": true,
-        "fields": ["name", "trait"]
+        "fields": [
+            "name",
+            "trait"
+        ]
     },
     "types": {
         "adventurer": {
@@ -27,7 +30,11 @@
                 },
                 "trait": {
                     "description": "Your best quality.",
-                    "accepted": ["brave", "clever", "quick"]
+                    "accepted": [
+                        "brave",
+                        "clever",
+                        "quick"
+                    ]
                 }
             },
             "actions": {},
@@ -39,7 +46,11 @@
             "properties": {
                 "material": {
                     "description": "What the key is made of.",
-                    "accepted": ["iron", "brass", "silver"]
+                    "accepted": [
+                        "iron",
+                        "brass",
+                        "silver"
+                    ]
                 }
             },
             "actions": {},
@@ -57,8 +68,13 @@
             "actions": {
                 "drink": {
                     "script": "{{self}} drinks {{this}} and feels {{this.effect}}.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "scene", "ref": "poisoned" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "scene",
+                        "ref": "poisoned"
+                    }
                 }
             },
             "responses": {}
@@ -72,8 +88,13 @@
             "actions": {
                 "unlock": {
                     "script": "{{self}} turns {{this}} and the way to {{target}} swings open.",
-                    "limits": { "counter": 1 },
-                    "target": { "kind": "scene", "ref": "cellar" }
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "scene",
+                        "ref": "cellar"
+                    }
                 }
             }
         },
@@ -99,20 +120,40 @@
             "description": "Where the game begins.",
             "script": "A cold hall, lit by one guttering candle. Doors lead to a library, a kitchen and a garden. A cellar door is bolted in the corner.",
             "outputs": [
-                { "scene": "library", "label": "Go into the library" },
-                { "scene": "kitchen", "label": "Go into the kitchen" },
-                { "scene": "garden", "label": "Step out into the garden" },
-                { "scene": "cellar-door", "label": "Try the cellar door" }
+                {
+                    "scene": "library",
+                    "label": "Go into the library"
+                },
+                {
+                    "scene": "kitchen",
+                    "label": "Go into the kitchen"
+                },
+                {
+                    "scene": "garden",
+                    "label": "Step out into the garden"
+                },
+                {
+                    "scene": "cellar-door",
+                    "label": "Try the cellar door"
+                }
             ]
         },
         "library": {
             "name": "Library",
             "description": "Books, dust and a hidden key.",
             "script": "Shelves reach the ceiling. Behind a loose book you find a heavy brass key.",
-            "items": ["brass-key"],
+            "items": [
+                "brass-key"
+            ],
             "outputs": [
-                { "scene": "study", "label": "Climb the spiral stair to the study" },
-                { "scene": "hall", "label": "Return to the hall" }
+                {
+                    "scene": "study",
+                    "label": "Climb the spiral stair to the study"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Return to the hall"
+                }
             ]
         },
         "study": {
@@ -120,8 +161,14 @@
             "description": "A trap for the greedy.",
             "script": "A desk holds a glittering jewelled box. Under your feet the floorboards creak.",
             "outputs": [
-                { "scene": "study-fall", "label": "Grab the jewelled box" },
-                { "scene": "library", "label": "Go back down" }
+                {
+                    "scene": "study-fall",
+                    "label": "Grab the jewelled box"
+                },
+                {
+                    "scene": "library",
+                    "label": "Go back down"
+                }
             ]
         },
         "study-fall": {
@@ -135,10 +182,20 @@
             "name": "Kitchen",
             "description": "Decoy keys and a poisonous drink.",
             "script": "Copper pots hang from hooks. A drawer of rusty keys sits open, and a green bottle stands on the table.",
-            "items": ["rusty-key", "old-key", "green-potion"],
+            "items": [
+                "rusty-key",
+                "old-key",
+                "green-potion"
+            ],
             "outputs": [
-                { "scene": "poisoned", "label": "Drink the green potion" },
-                { "scene": "hall", "label": "Return to the hall" }
+                {
+                    "scene": "poisoned",
+                    "label": "Drink the green potion"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Return to the hall"
+                }
             ]
         },
         "poisoned": {
@@ -153,11 +210,20 @@
             "description": "A timed puzzle.",
             "script": "Fog fills the garden. A stone angel's eyes follow you. Behind it a gate glints, but the angel is moving closer.",
             "limits": {
-                "time": { "seconds": 30, "redirect": "angel" }
+                "time": {
+                    "seconds": 30,
+                    "redirect": "angel"
+                }
             },
             "outputs": [
-                { "scene": "gate", "label": "Run for the gate" },
-                { "scene": "hall", "label": "Retreat to the hall" }
+                {
+                    "scene": "gate",
+                    "label": "Run for the gate"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Retreat to the hall"
+                }
             ]
         },
         "angel": {
@@ -181,8 +247,14 @@
                 ]
             },
             "outputs": [
-                { "scene": "escape", "label": "Slip through the gate" },
-                { "scene": "garden", "label": "Back to the garden" }
+                {
+                    "scene": "escape",
+                    "label": "Slip through the gate"
+                },
+                {
+                    "scene": "garden",
+                    "label": "Back to the garden"
+                }
             ]
         },
         "cellar-door": {
@@ -199,8 +271,14 @@
                 ]
             },
             "outputs": [
-                { "scene": "cellar", "label": "Descend into the cellar" },
-                { "scene": "hall", "label": "Step back" }
+                {
+                    "scene": "cellar",
+                    "label": "Descend into the cellar"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Step back"
+                }
             ]
         },
         "cellar": {
@@ -208,7 +286,10 @@
             "description": "The secret ending.",
             "script": "Behind a crumbling wall you find the manor's hidden vault, full of gold. A tunnel beyond leads to the road.",
             "outputs": [
-                { "scene": "vault-end", "label": "Fill your pockets and take the tunnel" }
+                {
+                    "scene": "vault-end",
+                    "label": "Fill your pockets and take the tunnel"
+                }
             ]
         },
         "escape": {
