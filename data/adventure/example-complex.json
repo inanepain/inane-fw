@@ -1,0 +1,353 @@
+{
+    "game": {
+        "name": "The Sunken Observatory",
+        "description": "Explore a half-flooded observatory, outwit its guardian and decide how you leave.",
+        "version": "2.1.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "Water laps at the dock. Somewhere above, a brass telescope groans in the wind, {{self}}.",
+        "start": "dock",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "{{self}} the {{self.trait}} left the observatory. Thanks for playing!",
+        "timeLimit": 1800
+    },
+    "character": {
+        "type": "explorer",
+        "create": true,
+        "fields": ["name", "trait", "age"]
+    },
+    "types": {
+        "explorer": {
+            "name": "Explorer",
+            "description": "The player character.",
+            "properties": {
+                "name": {
+                    "description": "What others call you.",
+                    "accepted": "string",
+                    "validation": "/^[A-Za-z][A-Za-z ]{1,19}$/"
+                },
+                "trait": {
+                    "description": "Your best quality.",
+                    "accepted": ["brave", "clever", "quick", "patient"]
+                },
+                "age": {
+                    "description": "Your age in years.",
+                    "accepted": "int",
+                    "validation": "/^(1[6-9]|[2-9][0-9])$/"
+                }
+            },
+            "actions": {
+                "shout": {
+                    "script": "{{self}} shouts into the dark. The echo takes a long time to return.",
+                    "limits": { "counter": 2 },
+                    "target": { "kind": "self" }
+                }
+            },
+            "responses": {
+                "startled": {
+                    "on": { "action": "bellow", "from": "creature" },
+                    "script": "{{self}} flinches as {{target}} roars.",
+                    "limits": { "counter": 3 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "key": {
+            "name": "Key",
+            "description": "Opens a lock.",
+            "properties": {
+                "material": {
+                    "description": "What the key is made of.",
+                    "accepted": ["iron", "brass", "silver"]
+                }
+            },
+            "actions": {},
+            "responses": {}
+        },
+        "lantern": {
+            "name": "Lantern",
+            "description": "A source of light.",
+            "properties": {
+                "fuel": {
+                    "description": "Minutes of light left.",
+                    "accepted": "int",
+                    "validation": "/^[0-9]+$/"
+                }
+            },
+            "actions": {
+                "light": {
+                    "script": "{{self}} lights {{this}}. It burns for {{this.fuel}} minutes.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" }
+                }
+            },
+            "responses": {}
+        },
+        "vial": {
+            "name": "Vial",
+            "description": "A glass vial of something reactive.",
+            "properties": {
+                "effect": {
+                    "description": "What the contents do.",
+                    "accepted": ["acid", "sleeping draught", "ink"]
+                }
+            },
+            "actions": {
+                "pour": {
+                    "script": "{{self}} pours {{this}} over {{target}} and grins as the {{this.effect}} takes effect.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "type", "ref": "creature" }
+                },
+                "drink": {
+                    "script": "{{self}} drinks {{this}}. That was a mistake.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" }
+                }
+            },
+            "responses": {}
+        },
+        "creature": {
+            "name": "Creature",
+            "description": "Something alive and inconvenient.",
+            "portable": false,
+            "properties": {
+                "mood": {
+                    "description": "How it feels about you.",
+                    "accepted": ["hostile", "wary", "asleep"]
+                }
+            },
+            "actions": {
+                "bellow": {
+                    "script": "{{this}} bellows, shaking dust from the ceiling.",
+                    "limits": { "counter": 3 },
+                    "target": { "kind": "type", "ref": "explorer" }
+                }
+            },
+            "responses": {
+                "recoil": {
+                    "on": { "action": "pour", "from": "vial" },
+                    "script": "{{this}} recoils from the {{target}} and slumps to the floor.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "document": {
+            "name": "Document",
+            "description": "Something to read.",
+            "properties": {
+                "text": {
+                    "description": "What it says.",
+                    "accepted": "string"
+                }
+            },
+            "actions": {
+                "read": {
+                    "script": "{{self}} reads {{this}}: {{this.text}}",
+                    "target": { "kind": "self" }
+                }
+            },
+            "responses": {}
+        }
+    },
+    "items": {
+        "brass-key": {
+            "type": "key",
+            "name": "brass key",
+            "material": "brass",
+            "actions": {
+                "unlock": {
+                    "script": "{{self}} turns {{this}} and the {{target}} swings open.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "scene", "ref": "archive" }
+                }
+            }
+        },
+        "iron-key": {
+            "type": "key",
+            "name": "iron key",
+            "material": "iron"
+        },
+        "silver-key": {
+            "type": "key",
+            "name": "silver key",
+            "material": "silver"
+        },
+        "storm-lantern": {
+            "type": "lantern",
+            "name": "storm lantern",
+            "fuel": 20
+        },
+        "acid-vial": {
+            "type": "vial",
+            "name": "vial of acid",
+            "effect": "acid"
+        },
+        "sleep-vial": {
+            "type": "vial",
+            "name": "sleeping draught",
+            "effect": "sleeping draught"
+        },
+        "ink-vial": {
+            "type": "vial",
+            "name": "vial of ink",
+            "effect": "ink"
+        },
+        "guardian": {
+            "type": "creature",
+            "name": "the Guardian",
+            "mood": "hostile"
+        },
+        "captain-log": {
+            "type": "document",
+            "name": "captain's log",
+            "text": "The brass key hangs in the boathouse. The sleeping draught beats the Guardian where acid only angers it."
+        },
+        "star-chart": {
+            "type": "document",
+            "name": "star chart",
+            "text": "The silver key unlocks the dome. Do not touch the lever."
+        }
+    },
+    "scenes": {
+        "dock": {
+            "name": "Dock",
+            "description": "Where the game begins.",
+            "script": "A rotting jetty leads to the observatory. A boathouse sits to one side and the entrance gallery lies ahead.",
+            "outputs": [
+                { "scene": "boathouse", "label": "Search the boathouse" },
+                { "scene": "gallery", "label": "Enter the observatory" }
+            ]
+        },
+        "boathouse": {
+            "name": "Boathouse",
+            "description": "A supply of items, some of them decoys.",
+            "script": "Nets, oars and a workbench. A lantern, a few keys and some vials lie among the clutter, and the captain's log is pinned to the wall.",
+            "items": ["storm-lantern", "brass-key", "iron-key", "acid-vial", "sleep-vial", "ink-vial", "captain-log"],
+            "outputs": [
+                { "scene": "dock", "label": "Return to the dock" }
+            ]
+        },
+        "gallery": {
+            "name": "Entrance gallery",
+            "description": "The hub of the observatory.",
+            "script": "Portraits of dead astronomers line the walls. Stairs climb to the dome, a corridor descends to the flooded hall, and a heavy door is marked ARCHIVE.",
+            "outputs": [
+                { "scene": "flooded-hall", "label": "Take the flooded corridor" },
+                { "scene": "archive", "label": "Open the archive door", "requires": ["brass-key"] },
+                { "scene": "stairwell", "label": "Climb to the dome" },
+                { "scene": "dock", "label": "Go back to the dock" }
+            ]
+        },
+        "flooded-hall": {
+            "name": "Flooded hall",
+            "description": "A timed scene that redirects on timeout.",
+            "script": "Black water rises past your knees. At the far end a lever sticks out of the wall. The water is climbing fast.",
+            "limits": {
+                "time": { "seconds": 40, "redirect": "drowned" },
+                "requires": [
+                    {
+                        "item": "storm-lantern",
+                        "success": "The lantern's glow shows the hall's far wall clearly.",
+                        "failure": "It is too dark to cross without a light."
+                    }
+                ]
+            },
+            "outputs": [
+                { "scene": "guardian-den", "label": "Wade across to the lever" },
+                { "scene": "gallery", "label": "Retreat to the gallery" }
+            ]
+        },
+        "drowned": {
+            "name": "Drowned",
+            "description": "Death by timeout.",
+            "script": "The water closes over your head.",
+            "ending": "dead",
+            "rewind": "gallery"
+        },
+        "guardian-den": {
+            "name": "Guardian's den",
+            "description": "A scene with a creature that responds to actions.",
+            "script": "The Guardian rises from the water, all coral and brass gears. Pour the right thing on it, or run.",
+            "items": ["guardian", "silver-key", "star-chart"],
+            "outputs": [
+                { "scene": "gallery", "label": "Flee to the gallery" },
+                { "scene": "lever-room", "label": "Slip past the sleeping Guardian", "requires": ["sleep-vial"] },
+                { "scene": "mauled", "label": "Pull the lever" }
+            ]
+        },
+        "mauled": {
+            "name": "Mauled",
+            "description": "Death by ignoring the warning.",
+            "script": "The lever drops. The Guardian turns on you.",
+            "ending": "dead",
+            "rewind": "guardian-den"
+        },
+        "lever-room": {
+            "name": "Lever room",
+            "description": "A timed scene that restarts on timeout.",
+            "script": "A dial counts down. Set the three brass wheels in the right order before it reaches zero.",
+            "limits": {
+                "time": { "seconds": 25 }
+            },
+            "outputs": [
+                { "scene": "gallery", "label": "Leave the lever room" },
+                { "scene": "dome", "label": "Throw the main switch", "requires": ["silver-key"] }
+            ]
+        },
+        "stairwell": {
+            "name": "Stairwell",
+            "description": "A scene gated by an item.",
+            "script": "A narrow stair spirals up to a locked hatch.",
+            "limits": {
+                "requires": [
+                    {
+                        "item": "silver-key",
+                        "success": "The silver key opens the hatch.",
+                        "failure": "The hatch is locked. Perhaps a silver key would help."
+                    }
+                ]
+            },
+            "outputs": [
+                { "scene": "dome", "label": "Climb through the hatch" },
+                { "scene": "gallery", "label": "Go back down" }
+            ]
+        },
+        "archive": {
+            "name": "Archive",
+            "description": "Reached by the brass key unlock action or by choice.",
+            "script": "Shelves of brittle charts. One of them marks a way out that avoids the dome entirely.",
+            "outputs": [
+                { "scene": "secret-pier", "label": "Follow the chart to the secret pier" },
+                { "scene": "gallery", "label": "Return to the gallery" }
+            ]
+        },
+        "dome": {
+            "name": "Dome",
+            "description": "The final decision.",
+            "script": "The great telescope turns to a star you do not recognise. A lifeboat hangs beside the dome, and a control panel blinks beneath the lens.",
+            "outputs": [
+                { "scene": "lifeboat-end", "label": "Take the lifeboat" },
+                { "scene": "collapse", "label": "Fire the telescope" }
+            ]
+        },
+        "collapse": {
+            "name": "Collapse",
+            "description": "Death with no rewind set, so the game default applies.",
+            "script": "The beam splits the lens. The dome comes down.",
+            "ending": "dead"
+        },
+        "secret-pier": {
+            "name": "Secret pier",
+            "description": "The quiet ending.",
+            "script": "A skiff waits under the cliff. {{self}} pushes off into the dawn.",
+            "ending": "complete"
+        },
+        "lifeboat-end": {
+            "name": "Lifeboat",
+            "description": "The dramatic ending.",
+            "script": "The lifeboat drops. Behind {{self}}, the observatory slips beneath the waves.",
+            "ending": "complete"
+        }
+    }
+}

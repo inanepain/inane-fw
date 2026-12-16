@@ -23,9 +23,9 @@ use Knot\TextAdventure\OnDead;
 
 final readonly class Game {
     /**
-     * @param array<string, Scene>                $scenes Scenes keyed by id.
-     * @param array<string, array<string, mixed>> $types  Raw type definitions.
-     * @param array<string, array<string, mixed>> $items  Raw item definitions.
+     * @param array<string, Scene>    $scenes Scenes keyed by id.
+     * @param array<string, ItemType> $types  Types keyed by id.
+     * @param array<string, Item>     $items  Items keyed by id.
      */
     public function __construct(
         public string $name,
@@ -40,5 +40,6 @@ final readonly class Game {
         public string $credits = '',
         public array $types = [],
         public array $items = [],
+        public ?Character $character = null,
     ) {}
 }

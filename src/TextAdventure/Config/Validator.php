@@ -51,6 +51,12 @@ final class Validator {
             $this->checkRoutes($game);
         }
 
+        $content = new ContentCheck();
+        $content->check($game);
+
+        $this->errors   = [...$this->errors, ...$content->errors];
+        $this->warnings = [...$this->warnings, ...$content->warnings];
+
         return $this->errors === [];
     }
 

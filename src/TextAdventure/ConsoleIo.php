@@ -49,6 +49,22 @@ final class ConsoleIo implements Input, Output {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @throws RuntimeException If input ends before an answer is given.
+     */
+    public function ask(string $prompt): string {
+        echo $prompt, ' ';
+        $line = fgets(STDIN);
+
+        if ($line === false) {
+            throw new RuntimeException('Input closed.');
+        }
+
+        return trim($line);
+    }
+
     /** {@inheritDoc} */
     public function write(string $text): void {
         echo $text, PHP_EOL;

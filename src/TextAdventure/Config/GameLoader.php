@@ -21,11 +21,20 @@ namespace Knot\TextAdventure\Config;
 use JsonException;
 use Knot\TextAdventure\Ending;
 use Knot\TextAdventure\Exception\ConfigException;
+use Knot\TextAdventure\Model\Action;
+use Knot\TextAdventure\Model\Character;
 use Knot\TextAdventure\Model\Game;
+use Knot\TextAdventure\Model\Item;
+use Knot\TextAdventure\Model\ItemType;
 use Knot\TextAdventure\Model\Link;
+use Knot\TextAdventure\Model\Property;
+use Knot\TextAdventure\Model\Requirement;
+use Knot\TextAdventure\Model\Response;
 use Knot\TextAdventure\Model\Scene;
+use Knot\TextAdventure\Model\Target;
 use Knot\TextAdventure\OnComplete;
 use Knot\TextAdventure\OnDead;
+use Knot\TextAdventure\TargetKind;
 use ValueError;
 
 final class GameLoader {
@@ -108,6 +117,18 @@ final class GameLoader {
             $scenes[(string)$id] = $this->buildScene((string)$id, (array)$scene);
         }
 
+        $types = [];
+
+        foreach ((array)($data['types'] ?? []) as $id => $type) {
+            $types[(string)$id] = $this->buildType((string)$id, (array)$type);
+        }
+
+        $items = [];
+
+        foreach ((array)($data['items'] ?? []) as $id => $item) {
+            $items[(string)$id] = $this->buildItem((string)$id, (array)$item);
+        }
+
         return new Game(
             name: $g['name'],
             description: $g['description'],
@@ -119,9 +140,133 @@ final class GameLoader {
             onComplete: $onComplete,
             onDead: $onDead,
             credits: (string)($g['credits'] ?? ''),
-            types: (array)($data['types'] ?? []),
-            items: (array)($data['items'] ?? []),
+            types: $types,
+            items: $items,
+            character: isset($data['character']) ? $this->buildCharacter((array)$data['character']) : null,
         );
+    }
+
+    /**
+     * @param array<string, mixed> $c Raw character section.
+     */
+    private function buildCharacter(array $c): Character {
+        return new Character(
+            type: (string)($c['type'] ?? ''),
+            create: (bool)($c['create'] ?? false),
+            fields: array_map(strval(...), array_values((array)($c['fields'] ?? []))),
+            values: (array)($c['values'] ?? []),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $t Raw type.
+     *
+     * @throws ConfigException If an action or response is malformed.
+     */
+    private function buildType(string $id, array $t): ItemType {
+        $properties = [];
+
+        foreach ((array)($t['properties'] ?? []) as $name => $p) {
+            $p        = (array)$p;
+            $accepted = $p['accepted'] ?? null;
+
+            $properties[(string)$name] = new Property(
+                name: (string)$name,
+                description: (string)($p['description'] ?? ''),
+                accepted: is_array($accepted) || is_string($accepted) ? $accepted : null,
+                validation: isset($p['validation']) ? (string)$p['validation'] : null,
+            );
+        }
+
+        return new ItemType(
+            id: $id,
+            name: (string)($t['name'] ?? $id),
+            description: (string)($t['description'] ?? ''),
+            properties: $properties,
+            actions: $this->buildActions("type '$id'", (array)($t['actions'] ?? [])),
+            responses: $this->buildResponses("type '$id'", (array)($t['responses'] ?? [])),
+            portable: (bool)($t['portable'] ?? true),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $i Raw item.
+     *
+     * @throws ConfigException If an action or response is malformed.
+     */
+    private function buildItem(string $id, array $i): Item {
+        return new Item(
+            id: $id,
+            type: (string)($i['type'] ?? ''),
+            values: array_diff_key($i, ['type' => 1, 'actions' => 1, 'responses' => 1]),
+            actions: $this->buildActions("item '$id'", (array)($i['actions'] ?? [])),
+            responses: $this->buildResponses("item '$id'", (array)($i['responses'] ?? [])),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $raw Raw actions by name.
+     *
+     * @return array<string, Action>
+     *
+     * @throws ConfigException If a target kind is unknown.
+     */
+    private function buildActions(string $owner, array $raw): array {
+        $actions = [];
+
+        foreach ($raw as $name => $a) {
+            $a                  = (array)$a;
+            $actions[(string)$name] = new Action(
+                name: (string)$name,
+                script: (string)($a['script'] ?? ''),
+                target: $this->buildTarget("$owner action '$name'", (array)($a['target'] ?? []), TargetKind::Self),
+                counter: isset($a['limits']['counter']) ? (int)$a['limits']['counter'] : null,
+            );
+        }
+
+        return $actions;
+    }
+
+    /**
+     * @param array<string, mixed> $raw Raw responses by name.
+     *
+     * @return array<string, Response>
+     *
+     * @throws ConfigException If a target kind is unknown.
+     */
+    private function buildResponses(string $owner, array $raw): array {
+        $responses = [];
+
+        foreach ($raw as $name => $r) {
+            $r  = (array)$r;
+            $on = (array)($r['on'] ?? []);
+
+            $responses[(string)$name] = new Response(
+                name: (string)$name,
+                script: (string)($r['script'] ?? ''),
+                target: $this->buildTarget("$owner response '$name'", (array)($r['target'] ?? []), TargetKind::Item),
+                onAction: isset($on['action']) ? (string)$on['action'] : null,
+                from: isset($on['from']) ? (string)$on['from'] : null,
+                counter: isset($r['limits']['counter']) ? (int)$r['limits']['counter'] : null,
+            );
+        }
+
+        return $responses;
+    }
+
+    /**
+     * @param array<string, mixed> $t Raw target.
+     *
+     * @throws ConfigException If the kind is unknown.
+     */
+    private function buildTarget(string $where, array $t, TargetKind $default): Target {
+        $kind = isset($t['kind']) ? TargetKind::tryFrom((string)$t['kind']) : $default;
+
+        if ($kind === null) {
+            throw new ConfigException("The $where has unknown target kind '{$t['kind']}'.");
+        }
+
+        return new Target($kind, isset($t['ref']) ? (string)$t['ref'] : null);
     }
 
     /**
@@ -139,8 +284,13 @@ final class GameLoader {
         }
 
         $links = array_map(
-            static fn (array $o): Link => new Link((string)($o['scene'] ?? ''), (string)($o['label'] ?? ''), (array)($o['requires'] ?? [])),
+            static fn (array $o): Link => new Link((string)($o['scene'] ?? ''), (string)($o['label'] ?? ''), array_map(strval(...), (array)($o['requires'] ?? []))),
             array_values((array)($s['outputs'] ?? [])),
+        );
+
+        $requires = array_map(
+            static fn (array $r): Requirement => new Requirement((string)($r['item'] ?? ''), (string)($r['success'] ?? ''), (string)($r['failure'] ?? '')),
+            array_values((array)($s['limits']['requires'] ?? [])),
         );
 
         $time = $s['limits']['time'] ?? null;
@@ -153,9 +303,10 @@ final class GameLoader {
             links: $links,
             ending: $ending,
             rewind: $s['rewind'] ?? null,
-            items: (array)($s['items'] ?? []),
+            items: array_map(strval(...), array_values((array)($s['items'] ?? []))),
             timeSeconds: isset($time['seconds']) ? (int)$time['seconds'] : null,
             redirect: $time['redirect'] ?? null,
+            requires: $requires,
         );
     }
 }

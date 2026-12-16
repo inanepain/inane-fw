@@ -27,4 +27,13 @@ interface Input {
      * @return int Zero-based index of the chosen option.
      */
     public function choose(array $options): int;
+
+    /**
+     * Ask the player for free text.
+     *
+     * @param string $prompt Question to show.
+     *
+     * @return string The trimmed answer.
+     */
+    public function ask(string $prompt): string;
 }

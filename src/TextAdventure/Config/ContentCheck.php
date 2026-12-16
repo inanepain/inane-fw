@@ -1,0 +1,231 @@
+<?php
+
+/**
+ * ContentCheck
+ *
+ * Checks types, items, requirements and script references.
+ *
+ * PHP version 8.5
+ *
+ * @package  inane-fw
+ * @category text-adventure
+ *
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
+ */
+
+declare(strict_types = 1);
+
+namespace Knot\TextAdventure\Config;
+
+use Knot\TextAdventure\Model\Game;
+use Knot\TextAdventure\Model\Target;
+use Knot\TextAdventure\TargetKind;
+
+final class ContentCheck {
+    private const array SPECIAL = ['self', 'this', 'target'];
+
+    private const array COMMON = ['name', 'title', 'description'];
+
+    /** @var list<string> */
+    public private(set) array $errors = [];
+
+    /** @var list<string> */
+    public private(set) array $warnings = [];
+
+    /**
+     * Run every content check on a game.
+     */
+    public function check(Game $game): void {
+        $this->errors = $this->warnings = [];
+
+        $this->checkTypes($game);
+        $this->checkItems($game);
+        $this->checkCharacter($game);
+        $this->checkScenes($game);
+        $this->checkScripts($game);
+    }
+
+    private function checkTypes(Game $game): void {
+        foreach ($game->types as $id => $type) {
+            foreach ($type->properties as $name => $property) {
+                if (is_string($property->accepted) && !in_array($property->accepted, ['string', 'int'], true)) {
+                    $this->errors[] = "Type '$id' property '$name' accepted must be a list, 'string' or 'int'.";
+                }
+
+                if ($property->validation !== null && @preg_match($property->validation, '') === false) {
+                    $this->errors[] = "Type '$id' property '$name' has an invalid validation pattern.";
+                }
+            }
+
+            foreach ($type->actions as $name => $action) {
+                $this->checkTarget($game, $action->target, "Type '$id' action '$name'");
+            }
+
+            foreach ($type->responses as $name => $response) {
+                $this->checkTarget($game, $response->target, "Type '$id' response '$name'");
+
+                if ($response->onAction === null) {
+                    $this->warnings[] = "Type '$id' response '$name' has no 'on.action' and will never run.";
+                }
+            }
+        }
+    }
+
+    private function checkTarget(Game $game, Target $target, string $where): void {
+        if ($target->kind === TargetKind::Type) {
+            if ($target->ref === null || !isset($game->types[$target->ref])) {
+                $this->errors[] = "$where targets unknown type '{$target->ref}'.";
+            }
+        } elseif ($target->kind === TargetKind::Scene) {
+            if ($target->ref === null || !isset($game->scenes[$target->ref])) {
+                $this->errors[] = "$where targets unknown scene '{$target->ref}'.";
+            }
+        }
+    }
+
+    private function checkItems(Game $game): void {
+        foreach ($game->items as $id => $item) {
+            $type = $game->types[$item->type] ?? null;
+
+            if ($type === null) {
+                $this->errors[] = "Item '$id' has unknown type '{$item->type}'.";
+                continue;
+            }
+
+            foreach ($item->values as $name => $value) {
+                $property = $type->properties[$name] ?? null;
+
+                if ($property === null) {
+                    if (!in_array($name, self::COMMON, true)) {
+                        $this->warnings[] = "Item '$id' sets '$name', which type '{$item->type}' does not define.";
+                    }
+
+                    continue;
+                }
+
+                if (($problem = $property->check($value)) !== null) {
+                    $this->errors[] = "Item '$id': $problem";
+                }
+            }
+
+            foreach ($item->actions as $name => $action) {
+                $this->checkTarget($game, $action->target, "Item '$id' action '$name'");
+            }
+
+            foreach ($item->responses as $name => $response) {
+                $this->checkTarget($game, $response->target, "Item '$id' response '$name'");
+            }
+        }
+    }
+
+    private function checkCharacter(Game $game): void {
+        $character = $game->character;
+
+        if ($character === null) {
+            return;
+        }
+
+        $type = $game->types[$character->type] ?? null;
+
+        if ($type === null) {
+            $this->errors[] = "Character has unknown type '{$character->type}'.";
+            return;
+        }
+
+        foreach ($character->fields as $field) {
+            if (!isset($type->properties[$field])) {
+                $this->errors[] = "Character field '$field' is not a property of type '{$character->type}'.";
+            }
+        }
+
+        foreach ($character->values as $name => $value) {
+            if (isset($type->properties[$name]) && ($problem = $type->properties[$name]->check($value)) !== null) {
+                $this->errors[] = "Character: $problem";
+            }
+        }
+    }
+
+    private function checkScenes(Game $game): void {
+        $supplied = array_merge(...array_map(static fn ($scene): array => $scene->items, array_values($game->scenes)));
+
+        if (($game->scenes[$game->start] ?? null)?->requires) {
+            $this->errors[] = 'The start scene can not have item requirements.';
+        }
+
+        foreach ($game->scenes as $id => $scene) {
+            foreach ($scene->items as $itemId) {
+                if (!isset($game->items[$itemId])) {
+                    $this->errors[] = "Scene '$id' lists unknown item '$itemId'.";
+                }
+            }
+
+            $needed = [
+                ...array_map(static fn ($r): string => $r->item, $scene->requires),
+                ...array_merge(...array_map(static fn ($l): array => $l->requires, $scene->links)),
+            ];
+
+            foreach (array_unique($needed) as $itemId) {
+                if (!isset($game->items[$itemId])) {
+                    $this->errors[] = "Scene '$id' requires unknown item '$itemId'.";
+                } elseif (!in_array($itemId, $supplied, true)) {
+                    $this->warnings[] = "Scene '$id' requires '$itemId', which is not found in any scene.";
+                }
+            }
+        }
+    }
+
+    private function checkScripts(Game $game): void {
+        $scripts = ['intro' => $game->intro, 'credits' => $game->credits];
+
+        foreach ($game->scenes as $id => $scene) {
+            $scripts["scene '$id'"] = $scene->script;
+        }
+
+        foreach ($game->types as $id => $type) {
+            foreach ([...$type->actions, ...$type->responses] as $name => $thing) {
+                $scripts["type '$id' '$name'"] = $thing->script;
+            }
+        }
+
+        foreach ($game->items as $id => $item) {
+            foreach ([...$item->actions, ...$item->responses] as $name => $thing) {
+                $scripts["item '$id' '$name'"] = $thing->script;
+            }
+        }
+
+        foreach ($scripts as $where => $text) {
+            preg_match_all('/\{\{\s*([\w-]+)(?:\.([\w-]+))?\s*\}\}/', $text, $matches, PREG_SET_ORDER);
+
+            foreach ($matches as $m) {
+                $this->checkReference($game, $where, $m[1], $m[2] ?? null);
+            }
+        }
+    }
+
+    private function checkReference(Game $game, string $where, string $ref, ?string $prop): void {
+        if ($ref === 'self') {
+            $type = $game->character === null ? null : ($game->types[$game->character->type] ?? null);
+
+            if ($game->character === null) {
+                $this->errors[] = "Script in $where uses {{self}} but the game has no character.";
+            } elseif ($prop !== null && $type !== null && !isset($type->properties[$prop]) && !in_array($prop, self::COMMON, true)) {
+                $this->errors[] = "Script in $where uses {{self.$prop}} but the character type has no '$prop'.";
+            }
+
+            return;
+        }
+
+        if (in_array($ref, self::SPECIAL, true)) {
+            return;
+        }
+
+        $item = $game->items[$ref] ?? null;
+
+        if ($item === null) {
+            $this->errors[] = "Script in $where uses unknown reference {{{$ref}}}.";
+        } elseif ($prop !== null && !array_key_exists($prop, $item->values) && !isset($game->types[$item->type]?->properties[$prop]) && !in_array($prop, self::COMMON, true)) {
+            $this->errors[] = "Script in $where uses {{{$ref}.$prop}} but '$ref' has no '$prop'.";
+        }
+    }
+}

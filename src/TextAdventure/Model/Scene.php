@@ -24,6 +24,8 @@ final readonly class Scene {
     /**
      * @param list<string> $items Item ids present in the scene.
      * @param list<Link>   $links Outgoing choices.
+     *
+     * @param list<Requirement> $requires Items needed to enter the scene.
      */
     public function __construct(
         public string $id,
@@ -36,5 +38,6 @@ final readonly class Scene {
         public array $items = [],
         public ?int $timeSeconds = null,
         public ?string $redirect = null,
+        public array $requires = [],
     ) {}
 }

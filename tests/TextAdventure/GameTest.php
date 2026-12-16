@@ -8,13 +8,16 @@ use Knot\TextAdventure\Config\GameLoader;
 use Knot\TextAdventure\Ending;
 use Knot\TextAdventure\Engine;
 use Knot\TextAdventure\Exception\ConfigException;
-use Knot\TextAdventure\Input;
-use Knot\TextAdventure\Output;
+use Knot\TextAdventure\Model\Property;
 use Knot\TextAdventure\Script;
 use PHPUnit\Framework\TestCase;
 
+require_once __DIR__ . '/ScriptedIo.php';
+
 final class GameTest extends TestCase {
-    private const string SAMPLE = __DIR__ . '/../../data/adventure/sample.json';
+    private const string SAMPLE  = __DIR__ . '/../../data/adventure/sample.json';
+    private const string NORMAL  = __DIR__ . '/../../data/adventure/example-normal.json';
+    private const string COMPLEX = __DIR__ . '/../../data/adventure/example-complex.json';
 
     /**
      * @param array<string, mixed> $patch Replacements applied to the sample config.
@@ -76,25 +79,88 @@ final class GameTest extends TestCase {
 
     public function testPlayThroughDeathThenWin(): void {
         $game = new GameLoader()->load(self::SAMPLE);
+        $io   = new ScriptedIo([1, 0]);
 
         // Tunnel (dies, rewinds to the cellar), then stairs.
-        $input = new class ([1, 0]) implements Input {
-            public function __construct(private array $picks) {}
+        $this->assertSame(Ending::Complete, new Engine($game, $io, $io)->run());
+        $this->assertStringContainsString('floor gives way', $io->text);
+        $this->assertStringContainsString('Thanks for playing!', $io->text);
+    }
 
-            public function choose(array $options): int {
-                return array_shift($this->picks);
-            }
-        };
-        $output = new class implements Output {
-            public string $text = '';
+    public function testKeyGatesSceneThenUnlockActionMoves(): void {
+        $game = new GameLoader()->load(self::NORMAL);
 
-            public function write(string $text): void {
-                $this->text .= $text . "\n";
-            }
-        };
+        // Trait, locked cellar door, library, take key, hall, cellar door, unlock action, vault.
+        $io = new ScriptedIo([0, 3, 0, 2, 1, 3, 2, 0], ['Ann']);
 
-        $this->assertSame(Ending::Complete, new Engine($game, $input, $output)->run());
-        $this->assertStringContainsString('floor gives way', $output->text);
-        $this->assertStringContainsString('Thanks for playing!', $output->text);
+        $this->assertSame(Ending::Complete, new Engine($game, $io, $io)->run());
+        $this->assertStringContainsString('You need the right key.', $io->text);
+        $this->assertStringContainsString('turns with a heavy clunk', $io->text);
+        $this->assertStringContainsString('Ann turns brass key', $io->text);
+    }
+
+    public function testCharacterFieldsAreValidated(): void {
+        $game = new GameLoader()->load(self::NORMAL);
+        $io   = new ScriptedIo([0], ['x', 'Ann']);
+
+        try {
+            new Engine($game, $io, $io)->run();
+        } catch (\OutOfBoundsException) {
+            // The script ends after character creation and the first menu.
+        }
+
+        $this->assertStringContainsString("'name' is not in the expected format.", $io->text);
+        $this->assertStringContainsString('Entrance hall', $game->scenes['hall']->name);
+    }
+
+    public function testActionsTriggerResponsesAndCreatureActsOnEntry(): void {
+        $game = new GameLoader()->load(self::COMPLEX);
+
+        // Trait, boathouse, take lantern/acid/sleep, dock, gallery, hall, den, pour acid.
+        $io = new ScriptedIo([0, 0, 1, 3, 3, 0, 1, 0, 0, 6], ['Ann', '30']);
+
+        try {
+            new Engine($game, $io, $io)->run();
+        } catch (\OutOfBoundsException) {
+            // The script ends after the pour.
+        }
+
+        $this->assertStringContainsString("lantern's glow", $io->text);
+        $this->assertStringContainsString('the Guardian bellows', $io->text);
+        $this->assertStringContainsString('Ann flinches as the Guardian roars.', $io->text);
+        $this->assertStringContainsString('Ann pours vial of acid over the Guardian and grins as the acid takes effect.', $io->text);
+        $this->assertStringContainsString('the Guardian recoils from the vial of acid', $io->text);
+    }
+
+    public function testExamplesLoad(): void {
+        $loader = new GameLoader();
+
+        $this->assertSame('Midnight at Harrow Manor', $loader->load(self::NORMAL)->name);
+        $this->assertSame('The Sunken Observatory', $loader->load(self::COMPLEX)->name);
+    }
+
+    public function testUnknownItemTypeFails(): void {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessageIsOrContains("unknown type 'ghost'");
+
+        new GameLoader()->load($this->variant(['items' => ['rock' => ['type' => 'ghost']]]));
+    }
+
+    public function testStartSceneCanNotRequireItems(): void {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessageIsOrContains('start scene can not have item requirements');
+
+        new GameLoader()->load($this->variant(['scenes' => ['cellar' => ['limits' => ['requires' => [['item' => 'rock']]]]]]));
+    }
+
+    public function testPropertyCheck(): void {
+        $list  = new Property('trait', accepted: ['brave', 'quick']);
+        $int   = new Property('age', accepted: 'int', validation: '/^[0-9]{2}$/');
+
+        $this->assertNull($list->check('brave'));
+        $this->assertNotNull($list->check('lazy'));
+        $this->assertNull($int->check('42'));
+        $this->assertNotNull($int->check('4'));
+        $this->assertNotNull($int->check('abc'));
     }
 }
