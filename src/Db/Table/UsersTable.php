@@ -6,6 +6,7 @@
  * Inane Framework
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.6

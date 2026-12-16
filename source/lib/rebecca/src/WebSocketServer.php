@@ -8,6 +8,7 @@ declare(strict_types = 1);
  * Rebecca WebSocket server.
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5

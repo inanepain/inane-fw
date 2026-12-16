@@ -6,6 +6,7 @@
  * Inane Datetime Library
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license UNLICENSE
  * @license https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types=1);
@@ -26,7 +25,7 @@ namespace Inane\Datetime\Unit;
 
 /**
  * Days
- * 
+ *
  * @version 0.1.0
  */
 class Days extends AbstractUnit {
@@ -37,7 +36,7 @@ class Days extends AbstractUnit {
     public Hours $hours {
         get => Hours::hours($this->unit * 24);
     }
-    
+
     public function __construct(public int|float $days = 0) {
     }
 
