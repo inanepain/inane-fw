@@ -64,4 +64,8 @@ include::./part/inane.adoc[leveloffset=+1]
 
 <<<
 
+include::./part/text-adventure.adoc[leveloffset=+1]
+
+<<<
+
 include::./part/examples.adoc[leveloffset=+1]

@@ -1,0 +1,67 @@
+= Text Adventure
+
+A text adventure engine in `Knot\TextAdventure`. A game is one JSON file: the player reads a scene, then chooses what to do.
+
+== Commands
+
+[cols="2,3"]
+|===
+| Command | Purpose
+
+| `adventure:play <file>` (`ap`)
+| Play a game. `--save=<file>` sets the save file (default `data/adventure/saves/<game>.json`), `--resume` continues from it.
+
+| `adventure:validate <file>` (`av`)
+| Check a game and list warnings.
+|===
+
+Every scene menu ends with *Save game* and *Quit game*. Colour is used on a terminal and switched off when `NO_COLOR` is set.
+
+Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json` and `example-complex.json` (every feature).
+
+== Config sections
+
+[cols="1,4"]
+|===
+| Section | Contents
+
+| `game`
+| `name`, `description`, `version`, `TextAdventureGameVersion` (structure version, major must match the framework's `1.x`), `start` (scene id), `intro`, `onComplete` (`credits` or `exit`), `onDead` (`rewind`, `restart` or `exit`), `credits`, `timeLimit` (seconds).
+
+| `character`
+| Optional. `type`, `create` (let the player fill in `fields`) and `values` (predefined properties).
+
+| `types`
+| Groups of items: `properties` (`accepted` list, `string` or `int`, plus a `validation` regex), `actions`, `responses`, and `portable` (default true).
+
+| `items`
+| Specific objects: a `type`, property values, and optional `actions` or `responses` that replace the type's.
+
+| `scenes`
+| `name`, `description`, `script`, `items`, `outputs`, `limits`, `ending` and `rewind`.
+|===
+
+=== Scenes
+
+* `outputs`: `{ "scene", "label", "requires": [item ids] }`. The scene with no outputs is an end; `ending` is `complete` or `dead`.
+* `limits.time`: `{ "seconds", "redirect" }`. When time runs out the player goes to `redirect`, or the scene restarts.
+* `limits.requires`: `{ "item", "success", "failure" }` items needed to enter the scene.
+* `rewind`: where a `dead` scene sends the player back to.
+
+=== Scripts
+
+Text may use `+{{reference}}+` or `+{{reference.property}}+`. A bare reference shows `title`, then `name`, of the item and then its type. Special references: `self` (the character), `this` (the item doing it) and `target` (what it is done to). Any other name is an item id.
+
+=== Actions and responses
+
+* An action targets `self`, a `type` (the player picks one of that type), or a `scene` (moves the player; only offered where that scene is an exit). `limits.counter` caps its uses.
+* A response runs after an action matching `on.action` (optionally `on.from`, an item or type id). In its script `this` is the item responding and `target` the item that acted.
+* Items that can not be carried act on the character automatically when the scene is entered.
+
+== Time limits
+
+A timed scene shows the seconds allowed and counts down while waiting for input, warning at 30, 15, 10, 5, 3, 2 and 1 seconds. `game.timeLimit` limits the total time spent deciding; when it runs out the player fails as if dead.
+
+== Validation
+
+Every load checks the structure version, that the start scene exists, that a `complete` ending can be reached from the start, that links, types, items, requirements and script references resolve, and warns about unreachable scenes and scenes that can never lead to a win.

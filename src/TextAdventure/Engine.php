@@ -69,7 +69,7 @@ final class Engine {
 
         if ($resume) {
             $this->state = ($this->save ?? throw new SaveException('Saving is not available.'))->read($this->game);
-            $this->say('Resuming ' . $this->game->name . '.');
+            $this->say('Resuming ' . $this->game->name . '.', Tone::Notice);
         } else {
             $this->state = new State($this->game->start, $this->createCharacter());
 
@@ -90,7 +90,7 @@ final class Engine {
             if ($scene->ending === Ending::Complete) {
                 if ($this->game->onComplete === OnComplete::Credits && $this->game->credits !== '') {
                     $this->say('');
-                    $this->say($this->render($this->game->credits));
+                    $this->say($this->render($this->game->credits), Tone::Success);
                 }
 
                 return Ending::Complete;
@@ -104,18 +104,29 @@ final class Engine {
                 continue;
             }
 
-            $menu  = $this->menu($scene);
+            $menu = $this->menu($scene);
+
+            // Seconds left on the game and scene clocks; whichever runs out first limits the wait.
+            $gameLeft  = $this->game->timeLimit === null ? null : $this->game->timeLimit - $this->state->playTime;
+            $sceneLeft = $scene->timeSeconds === null ? null : $scene->timeSeconds - (($this->clock)() - $this->enteredAt);
+            $limit     = $gameLeft === null || ($sceneLeft !== null && $sceneLeft < $gameLeft) ? $sceneLeft : $gameLeft;
+
             $asked = ($this->clock)();
-            $pick  = $this->input->choose(array_column($menu, 0));
+            $pick  = $this->input->choose(array_column($menu, 0), $limit === null ? null : max($limit, 0.0));
             $now   = ($this->clock)();
 
             $this->state->playTime += $now - $asked;
 
+            $timedOut = $pick === null;
+
             // Saving and quitting are not game moves, so the clocks do not apply to them.
-            if (!($menu[$pick][2] ?? false)) {
-                if ($this->game->timeLimit !== null && $this->state->playTime > $this->game->timeLimit) {
+            if ($timedOut || !($menu[$pick][2] ?? false)) {
+                $gameOut = $this->game->timeLimit !== null
+                    && ($this->state->playTime > $this->game->timeLimit || ($timedOut && $limit === $gameLeft));
+
+                if ($gameOut) {
                     $this->say('');
-                    $this->say('Time has run out.');
+                    $this->say('Time has run out.', Tone::Notice);
 
                     if ($this->fail($scene)) {
                         return Ending::Dead;
@@ -124,9 +135,9 @@ final class Engine {
                     continue;
                 }
 
-                if ($scene->timeSeconds !== null && $now - $this->enteredAt > $scene->timeSeconds) {
+                if ($scene->timeSeconds !== null && ($timedOut || $now - $this->enteredAt > $scene->timeSeconds)) {
                     $this->say('');
-                    $this->say("Time's up!");
+                    $this->say("Time's up!", Tone::Notice);
 
                     // Move on to the redirect scene, or start this one over.
                     $this->state->scene = $scene->redirect ?? $scene->id;
@@ -135,7 +146,9 @@ final class Engine {
                 }
             }
 
-            $menu[$pick][1]();
+            if ($pick !== null) {
+                $menu[$pick][1]();
+            }
         }
 
         return null;
@@ -148,7 +161,7 @@ final class Engine {
      */
     private function fail(Scene $scene): bool {
         $this->say('');
-        $this->say('You can not continue.');
+        $this->say('You can not continue.', Tone::Danger);
 
         if ($this->game->onDead === OnDead::Exit) {
             return true;
@@ -214,6 +227,7 @@ final class Engine {
 
     private function describeScene(Scene $scene): void {
         $this->say('');
+        $this->say($scene->name, Tone::Heading);
         $this->say($this->render($scene->script));
 
         if ($scene->ending !== null) {
@@ -221,7 +235,7 @@ final class Engine {
         }
 
         if ($scene->timeSeconds !== null) {
-            $this->say("You have {$scene->timeSeconds} seconds to decide.");
+            $this->say("You have {$scene->timeSeconds} seconds to decide.", Tone::Notice);
         }
 
         $this->autoActions($scene);
@@ -229,11 +243,11 @@ final class Engine {
         $here = array_map($this->resolver->name(...), $this->present($scene));
 
         if ($here !== []) {
-            $this->say('You see: ' . implode(', ', $here) . '.');
+            $this->say('You see: ' . implode(', ', $here) . '.', Tone::Item);
         }
 
         if ($this->state->inventory !== []) {
-            $this->say('You carry: ' . implode(', ', array_map($this->resolver->name(...), $this->state->inventory)) . '.');
+            $this->say('You carry: ' . implode(', ', array_map($this->resolver->name(...), $this->state->inventory)) . '.', Tone::Item);
         }
     }
 
@@ -272,7 +286,7 @@ final class Engine {
                 $menu[] = [$link->label, fn () => $this->go($link->scene)];
             } else {
                 $needs  = implode(', ', array_map($this->resolver->name(...), $missing));
-                $menu[] = ["{$link->label} [needs $needs]", fn () => $this->say("You need: $needs.")];
+                $menu[] = ["{$link->label} [needs $needs]", fn () => $this->say("You need: $needs.", Tone::Notice)];
             }
         }
 
@@ -280,7 +294,7 @@ final class Engine {
             if ($this->resolver->portable($id)) {
                 $menu[] = ['Take ' . $this->resolver->name($id), function () use ($id): void {
                     $this->state->take($id);
-                    $this->say('You take the ' . $this->resolver->name($id) . '.');
+                    $this->say('You take the ' . $this->resolver->name($id) . '.', Tone::Item);
                 }];
             }
         }
@@ -294,7 +308,7 @@ final class Engine {
         if ($this->save !== null) {
             $menu[] = ['Save game', function (): void {
                 $this->save->write($this->game, $this->state);
-                $this->say('Game saved.');
+                $this->say('Game saved.', Tone::Success);
             }, true];
             $menu[] = ['Quit game', function (): void {
                 $this->quit = true;
@@ -426,7 +440,7 @@ final class Engine {
 
         foreach ($scene->requires as $requirement) {
             if (!$this->state->has($requirement->item)) {
-                $this->say($requirement->failure !== '' ? $this->render($requirement->failure) : 'You need the ' . $this->resolver->name($requirement->item) . '.');
+                $this->say($requirement->failure !== '' ? $this->render($requirement->failure) : 'You need the ' . $this->resolver->name($requirement->item) . '.', Tone::Danger);
 
                 return false;
             }
@@ -434,7 +448,7 @@ final class Engine {
 
         foreach ($scene->requires as $requirement) {
             if ($requirement->success !== '') {
-                $this->say($this->render($requirement->success));
+                $this->say($this->render($requirement->success), Tone::Success);
             }
         }
 
@@ -459,7 +473,7 @@ final class Engine {
         return Script::render($text, $this->resolver->context($this->self(), $subject, $target));
     }
 
-    private function say(string $text): void {
-        $this->output->write($text);
+    private function say(string $text, Tone $tone = Tone::Plain): void {
+        $this->output->write($text, $tone);
     }
 }

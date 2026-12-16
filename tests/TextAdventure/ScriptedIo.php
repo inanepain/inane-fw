@@ -6,6 +6,7 @@ namespace Knot\Tests\TextAdventure;
 
 use Knot\TextAdventure\Input;
 use Knot\TextAdventure\Output;
+use Knot\TextAdventure\Tone;
 use OutOfBoundsException;
 
 /**
@@ -16,6 +17,9 @@ final class ScriptedIo implements Input, Output {
 
     /** Fake clock in seconds, moved on by each pick's delay. */
     public float $now = 0.0;
+
+    /** @var list<null|float> Timeout passed with each choose() call. */
+    public array $timeouts = [];
 
     /**
      * @param list<int>    $picks   Zero-based menu choices, in order.
@@ -29,14 +33,19 @@ final class ScriptedIo implements Input, Output {
      *
      * @throws OutOfBoundsException If the script has no more picks.
      */
-    public function choose(array $options): int {
+    public function choose(array $options, ?float $timeout = null): ?int {
         if ($this->picks === []) {
             throw new OutOfBoundsException('Out of picks at: ' . implode(' | ', $options));
         }
 
-        $this->now += array_shift($this->delays) ?? 0.0;
+        $this->timeouts[] = $timeout;
 
-        return array_shift($this->picks);
+        $delay      = array_shift($this->delays) ?? 0.0;
+        $this->now += $delay;
+        $pick       = array_shift($this->picks);
+
+        // Too slow: the player ran out of time instead of choosing.
+        return $timeout !== null && $delay > $timeout ? null : $pick;
     }
 
     /**
@@ -52,7 +61,7 @@ final class ScriptedIo implements Input, Output {
         return array_shift($this->answers);
     }
 
-    public function write(string $text): void {
+    public function write(string $text, Tone $tone = Tone::Plain): void {
         $this->text .= $text . "\n";
     }
 }

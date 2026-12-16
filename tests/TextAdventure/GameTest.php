@@ -252,4 +252,24 @@ final class GameTest extends TestCase {
             rmdir(dirname($save->path));
         }
     }
+
+    public function testInputIsGivenTheTimeLeft(): void {
+        $file = $this->variant(['scenes' => ['cellar' => ['limits' => ['time' => ['seconds' => 30]]]], 'game' => ['timeLimit' => 100]]);
+        $game = new GameLoader()->load($file);
+        $io   = new ScriptedIo([0], [], [12]);
+
+        new Engine($game, $io, $io, fn (): float => $io->now)->run();
+
+        // The scene clock (30s) is tighter than the game clock (100s).
+        $this->assertSame([30.0], $io->timeouts);
+    }
+
+    public function testSceneNameIsShownAsHeading(): void {
+        $game = new GameLoader()->load(self::SAMPLE);
+        $io   = new ScriptedIo([0]);
+
+        new Engine($game, $io, $io)->run();
+
+        $this->assertStringContainsString("\nCellar\n", $io->text);
+    }
 }

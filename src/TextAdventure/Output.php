@@ -23,6 +23,7 @@ interface Output {
      * Print a line of text.
      *
      * @param string $text Text to print.
+     * @param Tone   $tone How the line should look, if the output can show it.
      */
-    public function write(string $text): void;
+    public function write(string $text, Tone $tone = Tone::Plain): void;
 }

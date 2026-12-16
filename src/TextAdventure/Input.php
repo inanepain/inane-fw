@@ -23,10 +23,11 @@ interface Input {
      * Ask the player to pick one of the options.
      *
      * @param list<string> $options Choice labels.
+     * @param null|float   $timeout Seconds the player has, unlimited when null.
      *
-     * @return int Zero-based index of the chosen option.
+     * @return null|int Zero-based index of the chosen option, null if time ran out.
      */
-    public function choose(array $options): int;
+    public function choose(array $options, ?float $timeout = null): ?int;
 
     /**
      * Ask the player for free text.
