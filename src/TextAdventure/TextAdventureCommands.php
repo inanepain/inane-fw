@@ -20,31 +20,43 @@ namespace Knot\TextAdventure;
 
 use Inane\Console\Command\Argument;
 use Inane\Console\Command\Command;
+use Inane\Console\Command\Option;
 use Knot\TextAdventure\Config\GameLoader;
 use Knot\TextAdventure\Exception\ConfigException;
+use Knot\TextAdventure\Exception\SaveException;
 
 class TextAdventureCommands {
     /**
      * Play a text adventure.
      *
-     * @param string $file Game config file (JSON).
+     * @param string      $file   Game config file (JSON).
+     * @param null|string $save   Save file, defaults to data/adventure/saves/<game>.json.
+     * @param bool        $resume Continue from the save file.
      *
-     * @return int Exit code, 0 when the game was completed.
+     * @return int Exit code, 1 if the player could not finish, otherwise 0.
      *
      * @throws ConfigException If the game config is invalid.
+     * @throws SaveException If resuming without a usable save.
      */
     #[Command('adventure:play', 'Play a text adventure', ['ap'])]
     public function play(
         #[Argument('Game config file', required: true)]
         string $file,
+        #[Option('save', 's', 'Save file path')]
+        ?string $save = null,
+        #[Option('resume', 'r', 'Resume from the save file', valueless: true)]
+        bool $resume = false,
     ): int {
         $game = new GameLoader()->load($file);
         $io   = new ConsoleIo();
+        $save = new SaveFile($save ?? dirname(__DIR__, 2) . '/data/adventure/saves/' . basename($file, '.json') . '.json');
 
-        $io->write("{$game->name} v{$game->version}");
-        $io->write($game->description);
+        if (!$resume) {
+            $io->write("{$game->name} v{$game->version}");
+            $io->write($game->description);
+        }
 
-        return new Engine($game, $io, $io)->run() === Ending::Complete ? 0 : 1;
+        return new Engine($game, $io, $io, save: $save)->run($resume) === Ending::Dead ? 1 : 0;
     }
 
     /**

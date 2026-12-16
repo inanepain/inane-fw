@@ -8,8 +8,11 @@ use Knot\TextAdventure\Config\GameLoader;
 use Knot\TextAdventure\Ending;
 use Knot\TextAdventure\Engine;
 use Knot\TextAdventure\Exception\ConfigException;
+use Knot\TextAdventure\Exception\SaveException;
 use Knot\TextAdventure\Model\Property;
+use Knot\TextAdventure\SaveFile;
 use Knot\TextAdventure\Script;
+use Knot\TextAdventure\State;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/ScriptedIo.php';
@@ -162,5 +165,91 @@ final class GameTest extends TestCase {
         $this->assertNull($int->check('42'));
         $this->assertNotNull($int->check('4'));
         $this->assertNotNull($int->check('abc'));
+    }
+
+    public function testSceneTimeoutRedirects(): void {
+        $game = new GameLoader()->load(self::NORMAL);
+        $io   = new ScriptedIo([0, 2, 0], ['Ann'], [0, 0, 40]);
+
+        try {
+            new Engine($game, $io, $io, fn (): float => $io->now)->run();
+        } catch (\OutOfBoundsException) {
+            // The script ends once the player is back in the hall.
+        }
+
+        $this->assertStringContainsString('You have 30 seconds to decide.', $io->text);
+        $this->assertStringContainsString("Time's up!", $io->text);
+        $this->assertStringContainsString('Stone fingers close', $io->text);
+        $this->assertSame(2, substr_count($io->text, 'A cold hall'));
+    }
+
+    public function testSceneTimeoutWithoutRedirectRestartsScene(): void {
+        $file = $this->variant(['scenes' => ['cellar' => ['limits' => ['time' => ['seconds' => 10]]]]]);
+        $game = new GameLoader()->load($file);
+        $io   = new ScriptedIo([0, 0], [], [20, 0]);
+
+        $this->assertSame(Ending::Complete, new Engine($game, $io, $io, fn (): float => $io->now)->run());
+        $this->assertSame(2, substr_count($io->text, 'damp cellar'));
+    }
+
+    public function testGameTimeLimitFailsPlayer(): void {
+        $file = $this->variant(['game' => ['timeLimit' => 5]]);
+        $game = new GameLoader()->load($file);
+        $io   = new ScriptedIo([0, 0], [], [10, 0]);
+
+        $this->assertSame(Ending::Complete, new Engine($game, $io, $io, fn (): float => $io->now)->run());
+        $this->assertStringContainsString('Time has run out.', $io->text);
+        $this->assertSame(2, substr_count($io->text, 'damp cellar'));
+    }
+
+    public function testNonPositiveTimeLimitFails(): void {
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessageIsOrContains('timeLimit');
+
+        new GameLoader()->load($this->variant(['game' => ['timeLimit' => 0]]));
+    }
+
+    public function testSaveQuitAndResumeKeepsProgress(): void {
+        $game = new GameLoader()->load(self::NORMAL);
+        $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        // Trait, library, take key, save, quit.
+        $first = new ScriptedIo([0, 0, 2, 2, 3], ['Ann']);
+        $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
+        $this->assertTrue($save->exists());
+        $this->assertStringContainsString('Game saved.', $first->text);
+
+        // Resuming asks nothing about the character and still carries the key.
+        $second = new ScriptedIo([]);
+
+        try {
+            new Engine($game, $second, $second, save: $save)->run(true);
+        } catch (\OutOfBoundsException) {
+            // The script ends at the first menu.
+        }
+
+        $this->assertStringContainsString('Resuming Midnight at Harrow Manor.', $second->text);
+        $this->assertStringContainsString('You carry: brass key.', $second->text);
+        $this->assertStringNotContainsString('Ann turns', $second->text);
+
+        unlink($save->path);
+        rmdir(dirname($save->path));
+    }
+
+    public function testSaveFromAnotherGameIsRejected(): void {
+        $normal = new GameLoader()->load(self::NORMAL);
+        $other  = new GameLoader()->load(self::SAMPLE);
+        $save   = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        $save->write($normal, new State('hall'));
+
+        try {
+            $this->expectException(SaveException::class);
+            $this->expectExceptionMessageIsOrContains('different game');
+            $save->read($other);
+        } finally {
+            unlink($save->path);
+            rmdir(dirname($save->path));
+        }
     }
 }

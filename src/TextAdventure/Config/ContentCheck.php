@@ -153,7 +153,15 @@ final class ContentCheck {
             $this->errors[] = 'The start scene can not have item requirements.';
         }
 
+        if ($game->timeLimit !== null && $game->timeLimit <= 0) {
+            $this->errors[] = 'game.timeLimit must be a positive number of seconds.';
+        }
+
         foreach ($game->scenes as $id => $scene) {
+            if ($scene->timeSeconds !== null && $scene->timeSeconds <= 0) {
+                $this->errors[] = "Scene '$id' time limit must be a positive number of seconds.";
+            }
+
             foreach ($scene->items as $itemId) {
                 if (!isset($game->items[$itemId])) {
                     $this->errors[] = "Scene '$id' lists unknown item '$itemId'.";

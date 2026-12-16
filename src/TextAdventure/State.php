@@ -25,6 +25,9 @@ final class State {
     /** @var array<string, int> Times each action or response has been used. */
     public array $counters = [];
 
+    /** @var float Seconds spent waiting on the player, counted against the game time limit. */
+    public float $playTime = 0.0;
+
     /**
      * @param array<string, mixed> $character Character property values.
      */
@@ -53,5 +56,34 @@ final class State {
 
     public function markUsed(string $key): void {
         $this->counters[$key] = ($this->counters[$key] ?? 0) + 1;
+    }
+
+    /**
+     * Plain data for saving.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array {
+        return [
+            'scene'     => $this->scene,
+            'character' => $this->character,
+            'inventory' => $this->inventory,
+            'counters'  => $this->counters,
+            'playTime'  => $this->playTime,
+        ];
+    }
+
+    /**
+     * Rebuild state from saved data.
+     *
+     * @param array<string, mixed> $data Output of toArray().
+     */
+    public static function fromArray(array $data): self {
+        $state            = new self((string)($data['scene'] ?? ''), (array)($data['character'] ?? []));
+        $state->inventory = array_values(array_map(strval(...), (array)($data['inventory'] ?? [])));
+        $state->counters  = array_map(intval(...), (array)($data['counters'] ?? []));
+        $state->playTime  = (float)($data['playTime'] ?? 0.0);
+
+        return $state;
     }
 }

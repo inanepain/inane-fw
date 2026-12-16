@@ -19,6 +19,7 @@ declare(strict_types = 1);
 namespace Knot\TextAdventure;
 
 use Closure;
+use Knot\TextAdventure\Exception\SaveException;
 use Knot\TextAdventure\Model\Action;
 use Knot\TextAdventure\Model\Game;
 use Knot\TextAdventure\Model\Property;
@@ -27,37 +28,63 @@ use Knot\TextAdventure\Model\Scene;
 final class Engine {
     private readonly Resolver $resolver;
 
+    private readonly Closure $clock;
+
     private State $state;
 
     private bool $describe = true;
 
+    private bool $quit = false;
+
+    /** Clock reading when the current scene was shown. */
+    private float $enteredAt = 0.0;
+
+    /**
+     * @param null|Closure $clock Returns the time in seconds, defaults to the system clock.
+     * @param null|SaveFile $save Where the player can save to and resume from.
+     */
     public function __construct(
         private readonly Game $game,
         private readonly Input $input,
         private readonly Output $output,
+        ?Closure $clock = null,
+        private readonly ?SaveFile $save = null,
     ) {
         $this->resolver = new Resolver($game);
+        $this->clock    = $clock ?? static fn (): float => microtime(true);
     }
 
     /**
-     * Play until the game is completed or the player can not continue.
+     * Play until the game is completed, the player can not continue, or the player quits.
      *
-     * @return Ending How the game finished.
+     * @param bool $resume Continue from the save file instead of starting afresh.
+     *
+     * @return null|Ending How the game finished, null if the player quit.
+     *
+     * @throws SaveException If resuming and there is no usable save.
      */
-    public function run(): Ending {
-        $this->state    = new State($this->game->start, $this->createCharacter());
+    public function run(bool $resume = false): ?Ending {
         $this->describe = true;
+        $this->quit     = false;
 
-        if ($this->game->intro !== '') {
-            $this->say($this->render($this->game->intro));
+        if ($resume) {
+            $this->state = ($this->save ?? throw new SaveException('Saving is not available.'))->read($this->game);
+            $this->say('Resuming ' . $this->game->name . '.');
+        } else {
+            $this->state = new State($this->game->start, $this->createCharacter());
+
+            if ($this->game->intro !== '') {
+                $this->say($this->render($this->game->intro));
+            }
         }
 
-        while (true) {
+        while (!$this->quit) {
             $scene = $this->game->scenes[$this->state->scene];
 
             if ($this->describe) {
                 $this->describeScene($scene);
-                $this->describe = false;
+                $this->describe  = false;
+                $this->enteredAt = ($this->clock)();
             }
 
             if ($scene->ending === Ending::Complete) {
@@ -70,27 +97,73 @@ final class Engine {
             }
 
             if ($scene->ending === Ending::Dead || $scene->links === []) {
-                $this->say('');
-                $this->say('You can not continue.');
-
-                if ($this->game->onDead === OnDead::Exit) {
+                if ($this->fail($scene)) {
                     return Ending::Dead;
                 }
 
-                if ($this->game->onDead === OnDead::Restart) {
-                    $this->state = new State($this->game->start, $this->state->character);
-                } else {
-                    $this->state->scene = $scene->rewind ?? $this->game->start;
-                }
-
-                $this->describe = true;
                 continue;
             }
 
-            $menu = $this->menu($scene);
-            $pick = $this->input->choose(array_column($menu, 0));
+            $menu  = $this->menu($scene);
+            $asked = ($this->clock)();
+            $pick  = $this->input->choose(array_column($menu, 0));
+            $now   = ($this->clock)();
+
+            $this->state->playTime += $now - $asked;
+
+            // Saving and quitting are not game moves, so the clocks do not apply to them.
+            if (!($menu[$pick][2] ?? false)) {
+                if ($this->game->timeLimit !== null && $this->state->playTime > $this->game->timeLimit) {
+                    $this->say('');
+                    $this->say('Time has run out.');
+
+                    if ($this->fail($scene)) {
+                        return Ending::Dead;
+                    }
+
+                    continue;
+                }
+
+                if ($scene->timeSeconds !== null && $now - $this->enteredAt > $scene->timeSeconds) {
+                    $this->say('');
+                    $this->say("Time's up!");
+
+                    // Move on to the redirect scene, or start this one over.
+                    $this->state->scene = $scene->redirect ?? $scene->id;
+                    $this->describe     = true;
+                    continue;
+                }
+            }
+
             $menu[$pick][1]();
         }
+
+        return null;
+    }
+
+    /**
+     * The player can not continue: rewind, restart or give up as the game says.
+     *
+     * @return bool True when the game is over.
+     */
+    private function fail(Scene $scene): bool {
+        $this->say('');
+        $this->say('You can not continue.');
+
+        if ($this->game->onDead === OnDead::Exit) {
+            return true;
+        }
+
+        if ($this->game->onDead === OnDead::Restart) {
+            $this->state = new State($this->game->start, $this->state->character);
+        } else {
+            $this->state->scene    = $scene->rewind ?? $this->game->start;
+            $this->state->playTime = 0.0;
+        }
+
+        $this->describe = true;
+
+        return false;
     }
 
     /**
@@ -147,6 +220,10 @@ final class Engine {
             return;
         }
 
+        if ($scene->timeSeconds !== null) {
+            $this->say("You have {$scene->timeSeconds} seconds to decide.");
+        }
+
         $this->autoActions($scene);
 
         $here = array_map($this->resolver->name(...), $this->present($scene));
@@ -183,7 +260,7 @@ final class Engine {
     /**
      * Everything the player can do in the scene.
      *
-     * @return list<array{0: string, 1: Closure}> Label and what happens when chosen.
+     * @return list<array{0: string, 1: Closure, 2?: bool}> Label, what happens when chosen, and whether it is a save or quit entry.
      */
     private function menu(Scene $scene): array {
         $menu = [];
@@ -212,6 +289,16 @@ final class Engine {
             foreach ($this->resolver->actions($id) as $action) {
                 array_push($menu, ...$this->actionEntries($scene, $id, $action));
             }
+        }
+
+        if ($this->save !== null) {
+            $menu[] = ['Save game', function (): void {
+                $this->save->write($this->game, $this->state);
+                $this->say('Game saved.');
+            }, true];
+            $menu[] = ['Quit game', function (): void {
+                $this->quit = true;
+            }, true];
         }
 
         return $menu;

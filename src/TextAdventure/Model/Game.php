@@ -41,5 +41,6 @@ final readonly class Game {
         public array $types = [],
         public array $items = [],
         public ?Character $character = null,
+        public ?int $timeLimit = null,
     ) {}
 }

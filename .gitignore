@@ -13,3 +13,4 @@ phpdoc/
 *.min.mjs.gz
 *.min.css.gz
 /gallery/
+/data/adventure/saves/

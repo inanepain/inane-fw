@@ -143,6 +143,7 @@ final class GameLoader {
             types: $types,
             items: $items,
             character: isset($data['character']) ? $this->buildCharacter((array)$data['character']) : null,
+            timeLimit: isset($g['timeLimit']) ? (int)$g['timeLimit'] : null,
         );
     }
 
