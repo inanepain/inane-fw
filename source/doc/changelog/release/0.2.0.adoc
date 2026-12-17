@@ -9,3 +9,5 @@
 ** save and resume
 ** colour output
 ** give items away, with responses that accept or refuse, and `givenTo` requirements
+** Profile and Game submenus; the profile shows inventory and character stats
+** configurable stats: fixed stats gate actions, regenerative stats are worn down and recover over play time

@@ -18,8 +18,10 @@ declare(strict_types = 1);
 
 namespace Knot\TextAdventure\Config;
 
+use Knot\TextAdventure\Model\Action;
 use Knot\TextAdventure\Model\Game;
 use Knot\TextAdventure\Model\Target;
+use Knot\TextAdventure\StatKind;
 use Knot\TextAdventure\TargetKind;
 
 final class ContentCheck {
@@ -41,6 +43,7 @@ final class ContentCheck {
 
         $this->checkTypes($game);
         $this->checkItems($game);
+        $this->checkStats($game);
         $this->checkCharacter($game);
         $this->checkScenes($game);
         $this->checkScripts($game);
@@ -71,6 +74,77 @@ final class ContentCheck {
                     $this->warnings[] = "Type '$id' response '$name' has no 'on.action' and will never run.";
                 }
             }
+        }
+    }
+
+    private function checkStats(Game $game): void {
+        foreach ($game->stats as $id => $stat) {
+            if ($stat->kind === StatKind::Regenerative && !$stat->regenerates()) {
+                $this->warnings[] = "Stat '$id' is regenerative but has no regen, so it never recovers.";
+            } elseif ($stat->kind === StatKind::Fixed && $stat->regenAmount > 0) {
+                $this->warnings[] = "Stat '$id' is fixed, so its regen is ignored.";
+            }
+        }
+
+        foreach ($game->types as $id => $type) {
+            $this->checkStatValues($game, $type->stats, "Type '$id'");
+
+            foreach ($type->actions as $name => $action) {
+                // Items of the type may supply the value an action takes from `this`.
+                $this->checkActionStats($game, $action, "Type '$id' action '$name'", $type->stats, false);
+            }
+        }
+
+        foreach ($game->items as $id => $item) {
+            $this->checkStatValues($game, $item->stats, "Item '$id'");
+
+            foreach ($item->actions as $name => $action) {
+                $this->checkActionStats($game, $action, "Item '$id' action '$name'", $item->stats + ($game->types[$item->type]->stats ?? []), true);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, int> $values Stat values given to a type or item.
+     */
+    private function checkStatValues(Game $game, array $values, string $where): void {
+        foreach ($values as $id => $value) {
+            if (!isset($game->stats[$id])) {
+                $this->errors[] = "$where uses unknown stat '$id'.";
+            } elseif ($game->stats[$id]->kind === StatKind::Regenerative && $value <= 0) {
+                $this->errors[] = "$where gives regenerative stat '$id' a value of $value; it must be above zero.";
+            }
+        }
+    }
+
+    /**
+     * @param array<string, int> $owned  Stats the acting item has.
+     * @param bool               $strict Whether a `this` amount the owner can not supply is an error rather than a warning.
+     */
+    private function checkActionStats(Game $game, Action $action, string $where, array $owned, bool $strict): void {
+        foreach ($action->stats as $id => $amount) {
+            if (!isset($game->stats[$id])) {
+                $this->errors[] = "$where uses unknown stat '$id'.";
+                continue;
+            }
+
+            if ($amount->fromActor && !isset($owned[$id])) {
+                $message = "$where takes '$id' from the acting item with 'this', but it has no such stat.";
+
+                if ($strict) {
+                    $this->errors[] = $message;
+                } else {
+                    $this->warnings[] = $message;
+                }
+            }
+
+            if ($game->stats[$id]->kind === StatKind::Regenerative && !$amount->fromActor && $amount->max <= 0) {
+                $this->warnings[] = "$where deals no damage to '$id'.";
+            }
+        }
+
+        if ($action->stats !== [] && $action->target->kind === TargetKind::Scene) {
+            $this->warnings[] = "$where has stats, but actions that move to a scene ignore them.";
         }
     }
 
@@ -240,7 +314,7 @@ final class ContentCheck {
 
             if ($game->character === null) {
                 $this->errors[] = "Script in $where uses {{self}} but the game has no character.";
-            } elseif ($prop !== null && $type !== null && !isset($type->properties[$prop]) && !in_array($prop, self::COMMON, true)) {
+            } elseif ($prop !== null && $type !== null && !isset($type->properties[$prop]) && !isset($type->stats[$prop]) && !in_array($prop, self::COMMON, true)) {
                 $this->errors[] = "Script in $where uses {{self.$prop}} but the character type has no '$prop'.";
             }
 

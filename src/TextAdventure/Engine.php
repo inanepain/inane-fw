@@ -38,6 +38,17 @@ final class Engine {
 
     private bool $quit = false;
 
+    private readonly Stats $stats;
+
+    /** Set when resuming, so the scene is shown again without its on-entry effects running a second time. */
+    private bool $skipEntry = false;
+
+    /** Set when the game has ended in the middle of a turn. */
+    private ?Ending $over = null;
+
+    /** Set when the character was lost this turn, so the rest of the scene is skipped. */
+    private bool $lost = false;
+
     /** Clock reading when the current scene was shown. */
     private float $enteredAt = 0.0;
 
@@ -53,6 +64,7 @@ final class Engine {
         private readonly ?SaveFile $save = null,
     ) {
         $this->resolver = new Resolver($game);
+        $this->stats    = new Stats($game);
         $this->clock    = $clock ?? static fn (): float => microtime(true);
     }
 
@@ -68,6 +80,9 @@ final class Engine {
     public function run(bool $resume = false): ?Ending {
         $this->describe = true;
         $this->quit     = false;
+        $this->over      = null;
+        $this->lost      = false;
+        $this->skipEntry = $resume;
 
         if ($resume) {
             $this->state = ($this->save ?? throw new SaveException('Saving is not available.'))->read($this->game);
@@ -81,12 +96,23 @@ final class Engine {
         }
 
         while (!$this->quit) {
-            $scene = $this->game->scenes[$this->state->scene];
+            if ($this->over !== null) {
+                return $this->over;
+            }
+
+            $this->lost = false;
+            $scene      = $this->game->scenes[$this->state->scene];
 
             if ($this->describe) {
+                // Cleared first: losing the character while the scene is shown asks for another description.
+                $this->describe = false;
                 $this->describeScene($scene);
-                $this->describe  = false;
+                $this->skipEntry = false;
                 $this->enteredAt = ($this->clock)();
+
+                if ($this->lost) {
+                    continue;
+                }
             }
 
             if ($scene->ending === Ending::Complete) {
@@ -118,6 +144,7 @@ final class Engine {
             $now   = ($this->clock)();
 
             $this->state->playTime += $now - $asked;
+            $this->state->elapsed  += $now - $asked;
 
             $timedOut = $pick === null;
 
@@ -142,6 +169,10 @@ final class Engine {
                     $this->say("Time's up!", Tone::Notice);
 
                     // Move on to the redirect scene, or start this one over.
+                    if ($scene->redirect !== null) {
+                        $this->state->previous = $scene->id;
+                    }
+
                     $this->state->scene = $scene->redirect ?? $scene->id;
                     $this->describe     = true;
                     continue;
@@ -159,9 +190,11 @@ final class Engine {
     /**
      * The player can not continue: rewind, restart or give up as the game says.
      *
+     * @param null|string $to Scene to go back to when rewinding, the scene's own `rewind` by default.
+     *
      * @return bool True when the game is over.
      */
-    private function fail(Scene $scene): bool {
+    private function fail(Scene $scene, ?string $to = null): bool {
         $this->say('');
         $this->say('You can not continue.', Tone::Danger);
 
@@ -172,7 +205,7 @@ final class Engine {
         if ($this->game->onDead === OnDead::Restart) {
             $this->state = new State($this->game->start, $this->state->character);
         } else {
-            $this->state->scene    = $scene->rewind ?? $this->game->start;
+            $this->state->scene    = $to ?? $scene->rewind ?? $this->game->start;
             $this->state->playTime = 0.0;
         }
 
@@ -240,7 +273,15 @@ final class Engine {
             $this->say("You have {$scene->timeSeconds} seconds to decide.", Tone::Notice);
         }
 
-        $this->autoActions($scene);
+        if (!$this->skipEntry) {
+            $this->autoActions($scene);
+        }
+
+        $this->skipEntry = false;
+
+        if ($this->lost) {
+            return;
+        }
 
         $here = array_map($this->resolver->name(...), $this->present($scene));
 
@@ -266,8 +307,11 @@ final class Engine {
 
             foreach ($this->resolver->actions($id) as $action) {
                 if ($action->target->kind === TargetKind::Type && $action->target->ref === $type && $this->state->canUse("$id.{$action->name}", $action->counter)) {
-                    $this->perform($id, $action, $this->self());
-                    $this->respond($id, $action->name, null);
+                    $this->act($id, $action, $this->self(), null);
+
+                    if ($this->lost) {
+                        return;
+                    }
                 }
             }
         }
@@ -315,17 +359,82 @@ final class Engine {
             }
         }
 
+        // Profile and game menus are not game moves, so the clocks do not apply to choosing them.
+        $menu[] = ['Profile', fn () => $this->submenu([
+            ['Inventory', $this->showInventory(...)],
+            ['Character', $this->showCharacter(...)],
+        ]), true];
+
         if ($this->save !== null) {
-            $menu[] = ['Save game', function (): void {
-                $this->save->write($this->game, $this->state);
-                $this->say('Game saved.', Tone::Success);
-            }, true];
-            $menu[] = ['Quit game', function (): void {
-                $this->quit = true;
-            }, true];
+            $menu[] = ['Game menu', fn () => $this->submenu([
+                ['Save game', function (): void {
+                    $this->save->write($this->game, $this->state);
+                    $this->say('Game saved.', Tone::Success);
+                }],
+                ['Quit game', function (): void {
+                    $this->quit = true;
+                }],
+            ]), true];
         }
 
         return $menu;
+    }
+
+    /**
+     * Show a list of entries with a Back option until the player goes back.
+     *
+     * @param list<array{0: string, 1: Closure}> $entries Label and what happens when chosen.
+     */
+    private function submenu(array $entries): void {
+        while (!$this->quit) {
+            $pick = $this->input->choose([...array_column($entries, 0), 'Back']);
+
+            if ($pick === null || $pick >= count($entries)) {
+                return;
+            }
+
+            $entries[$pick][1]();
+        }
+    }
+
+    private function showInventory(): void {
+        $this->say('');
+        $this->say('Inventory', Tone::Heading);
+
+        if ($this->state->inventory === []) {
+            $this->say('You are carrying nothing.');
+
+            return;
+        }
+
+        foreach ($this->state->inventory as $id) {
+            $description = (string)($this->resolver->entity($id)['description'] ?? '');
+
+            $this->say('- ' . $this->resolver->name($id) . ($description === '' ? '' : " ($description)"), Tone::Item);
+        }
+    }
+
+    private function showCharacter(): void {
+        $this->say('');
+        $this->say('Character', Tone::Heading);
+
+        $character = $this->game->character;
+
+        if ($character === null) {
+            $this->say('You are nobody in particular.');
+
+            return;
+        }
+
+        foreach ($this->game->types[$character->type]->properties as $name => $property) {
+            if (isset($this->state->character[$name])) {
+                $this->say(ucfirst($name) . ': ' . $this->state->character[$name], Tone::Item);
+            }
+        }
+
+        foreach ($this->stats->describe($this->state, Stats::CHARACTER) as $line) {
+            $this->say($line, Tone::Item);
+        }
     }
 
     /**
@@ -343,19 +452,13 @@ final class Engine {
 
         switch ($action->target->kind) {
             case TargetKind::Self:
-                return [[$label, function () use ($id, $action): void {
-                    $this->perform($id, $action, $this->self());
-                    $this->respond($id, $action->name, null);
-                }]];
+                return [[$label, fn () => $this->act($id, $action, $this->self(), null)]];
 
             case TargetKind::Type:
                 $entries = [];
 
                 foreach ($this->candidates($scene, $id, (string)$ref) as $targetId) {
-                    $entries[] = ["$label on " . $this->resolver->name($targetId), function () use ($id, $action, $targetId): void {
-                        $this->perform($id, $action, $this->resolver->entity($targetId));
-                        $this->respond($id, $action->name, $targetId);
-                    }];
+                    $entries[] = ["$label on " . $this->resolver->name($targetId), fn () => $this->act($id, $action, $this->resolver->entity($targetId), $targetId)];
                 }
 
                 return $entries;
@@ -395,7 +498,74 @@ final class Engine {
      * @return list<string>
      */
     private function present(Scene $scene): array {
-        return array_values(array_filter($scene->items, fn (string $id): bool => !$this->state->has($id) && !isset($this->state->given[$id])));
+        return array_values(array_filter(
+            $scene->items,
+            fn (string $id): bool => !$this->state->has($id) && !isset($this->state->given[$id]) && !in_array($id, $this->state->destroyed, true),
+        ));
+    }
+
+    /**
+     * Take an action: print it, apply its stats, run the target's responses, then deal with anything lost.
+     *
+     * @param array<string, mixed> $target   Entity the action is taken on.
+     * @param null|string          $targetId Item acted on, or null for the character.
+     */
+    private function act(string $actorId, Action $action, array $target, ?string $targetId): void {
+        $this->perform($actorId, $action, $target);
+
+        $result = $action->stats === [] ? null : $this->stats->apply($this->state, $actorId, $action, $targetId);
+
+        if ($result !== null) {
+            $this->report($result, $actorId, $action, $target, $targetId);
+        }
+
+        $this->respond($actorId, $action->name, $targetId);
+
+        if ($result?->depleted === null) {
+            return;
+        }
+
+        if ($targetId === null) {
+            $this->loseGame($result->depleted->name);
+
+            return;
+        }
+
+        $this->state->destroy($targetId);
+        $this->say('The ' . $this->resolver->name($targetId) . ' breaks.', Tone::Danger);
+    }
+
+    /**
+     * Say what an action's stats did.
+     *
+     * @param array<string, mixed> $target Entity the action was taken on.
+     */
+    private function report(StatResult $result, string $actorId, Action $action, array $target, ?string $targetId): void {
+        if ($result->resisted) {
+            $this->say($this->render($action->resisted ?? '{{target}} is unaffected.', $this->resolver->entity($actorId), $target), Tone::Notice);
+
+            return;
+        }
+
+        $who = $targetId === null ? 'You' : ucfirst($this->resolver->name($targetId));
+
+        foreach ($result->damage as $hit) {
+            $this->say($who . ($targetId === null ? ' lose ' : ' loses ') . "{$hit['amount']} {$hit['stat']->name} ({$hit['left']} left).", Tone::Danger);
+        }
+    }
+
+    /**
+     * A character stat ran out: the game is lost and the player goes back, fully recovered.
+     */
+    private function loseGame(string $statName): void {
+        $this->say("Your $statName has run out.", Tone::Danger);
+
+        $this->stats->restore($this->state, Stats::CHARACTER);
+        $this->lost = true;
+
+        if ($this->fail($this->game->scenes[$this->state->scene], $this->state->previous)) {
+            $this->over = Ending::Dead;
+        }
     }
 
     /**
@@ -508,8 +678,9 @@ final class Engine {
             }
         }
 
-        $this->state->scene = $sceneId;
-        $this->describe     = true;
+        $this->state->previous = $this->state->scene;
+        $this->state->scene    = $sceneId;
+        $this->describe        = true;
 
         return true;
     }
@@ -518,7 +689,8 @@ final class Engine {
      * @return array<string, mixed>
      */
     private function self(): array {
-        return $this->resolver->character($this->state->character);
+        // Current stat values are available to scripts as {{self.life}} and so on.
+        return $this->resolver->character($this->state->character + $this->stats->values($this->state, Stats::CHARACTER));
     }
 
     /**

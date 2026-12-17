@@ -33,6 +33,18 @@ final class State {
     /** @var float Seconds spent waiting on the player, counted against the game time limit. */
     public float $playTime = 0.0;
 
+    /** @var float Seconds of play over the whole game, never reset; regeneration runs on it. */
+    public float $elapsed = 0.0;
+
+    /** @var null|string Scene the player was in before the current one. */
+    public ?string $previous = null;
+
+    /** @var array<string, array<string, array{value: int, at: float}>> Worn-down stats by owner (`@character` or item id). */
+    public array $stats = [];
+
+    /** @var list<string> Item ids that have been broken. */
+    public array $destroyed = [];
+
     /**
      * @param array<string, mixed> $character Character property values.
      */
@@ -55,6 +67,14 @@ final class State {
     public function give(string $itemId, string $recipientId): void {
         $this->inventory       = array_values(array_diff($this->inventory, [$itemId]));
         $this->given[$itemId] = $recipientId;
+    }
+
+    /**
+     * Break an item: it is gone from the inventory and from play.
+     */
+    public function destroy(string $itemId): void {
+        $this->inventory   = array_values(array_diff($this->inventory, [$itemId]));
+        $this->destroyed[] = $itemId;
     }
 
     /**
@@ -93,6 +113,10 @@ final class State {
             'counters'  => $this->counters,
             'given'     => $this->given,
             'playTime'  => $this->playTime,
+            'elapsed'   => $this->elapsed,
+            'previous'  => $this->previous,
+            'stats'     => $this->stats,
+            'destroyed' => $this->destroyed,
         ];
     }
 
@@ -107,6 +131,15 @@ final class State {
         $state->counters  = array_map(intval(...), (array)($data['counters'] ?? []));
         $state->given     = array_map(strval(...), (array)($data['given'] ?? []));
         $state->playTime  = (float)($data['playTime'] ?? 0.0);
+        $state->elapsed   = (float)($data['elapsed'] ?? 0.0);
+        $state->previous  = isset($data['previous']) ? (string)$data['previous'] : null;
+        $state->destroyed = array_values(array_map(strval(...), (array)($data['destroyed'] ?? [])));
+
+        foreach ((array)($data['stats'] ?? []) as $owner => $entries) {
+            foreach ((array)$entries as $id => $entry) {
+                $state->stats[(string)$owner][(string)$id] = ['value' => (int)($entry['value'] ?? 0), 'at' => (float)($entry['at'] ?? 0.0)];
+            }
+        }
 
         return $state;
     }

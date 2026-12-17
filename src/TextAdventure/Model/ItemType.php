@@ -24,6 +24,7 @@ final readonly class ItemType {
      * @param array<string, Action>   $actions    Actions by name.
      * @param array<string, Response> $responses  Responses by name.
      * @param bool                    $portable   Whether items of this type can be picked up.
+     * @param array<string, int>      $stats      Stat values for items of this type.
      */
     public function __construct(
         public string $id,
@@ -33,5 +34,6 @@ final readonly class ItemType {
         public array $actions = [],
         public array $responses = [],
         public bool $portable = true,
+        public array $stats = [],
     ) {}
 }

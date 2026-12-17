@@ -22,6 +22,7 @@ use JsonException;
 use Knot\TextAdventure\Ending;
 use Knot\TextAdventure\Exception\ConfigException;
 use Knot\TextAdventure\Model\Action;
+use Knot\TextAdventure\Model\Amount;
 use Knot\TextAdventure\Model\Character;
 use Knot\TextAdventure\Model\Game;
 use Knot\TextAdventure\Model\Item;
@@ -31,9 +32,11 @@ use Knot\TextAdventure\Model\Property;
 use Knot\TextAdventure\Model\Requirement;
 use Knot\TextAdventure\Model\Response;
 use Knot\TextAdventure\Model\Scene;
+use Knot\TextAdventure\Model\Stat;
 use Knot\TextAdventure\Model\Target;
 use Knot\TextAdventure\OnComplete;
 use Knot\TextAdventure\OnDead;
+use Knot\TextAdventure\StatKind;
 use Knot\TextAdventure\TargetKind;
 use ValueError;
 
@@ -144,7 +147,78 @@ final class GameLoader {
             items: $items,
             character: isset($data['character']) ? $this->buildCharacter((array)$data['character']) : null,
             timeLimit: isset($g['timeLimit']) ? (int)$g['timeLimit'] : null,
+            stats: $this->buildStats((array)($data['stats'] ?? [])),
         );
+    }
+
+    /**
+     * @param array<string, mixed> $raw Raw stat definitions by id.
+     *
+     * @return array<string, Stat>
+     *
+     * @throws ConfigException If a kind or regen setting is invalid.
+     */
+    private function buildStats(array $raw): array {
+        $stats = [];
+
+        foreach ($raw as $id => $s) {
+            $s    = (array)$s;
+            $kind = StatKind::fromConfig((string)($s['kind'] ?? 'fixed'));
+
+            if ($kind === null) {
+                throw new ConfigException("Stat '$id' has unknown kind '{$s['kind']}'.");
+            }
+
+            [$amount, $minutes] = $this->buildRegen((string)$id, $s['regen'] ?? null);
+
+            $stats[(string)$id] = new Stat((string)$id, (string)($s['name'] ?? $id), $kind, $amount, $minutes);
+        }
+
+        return $stats;
+    }
+
+    /**
+     * Regen is "x/y" (x points every y minutes) or { "amount": x, "minutes": y }.
+     *
+     * @return array{0: int, 1: float} Points and minutes, zero when there is no regen.
+     *
+     * @throws ConfigException If the setting is malformed.
+     */
+    private function buildRegen(string $id, mixed $regen): array {
+        if ($regen === null) {
+            return [0, 0.0];
+        }
+
+        if (is_array($regen) && isset($regen['amount'], $regen['minutes']) && is_numeric($regen['amount']) && is_numeric($regen['minutes'])) {
+            return [(int)$regen['amount'], (float)$regen['minutes']];
+        }
+
+        if (is_string($regen) && preg_match('/^(\d+)\s*\/\s*(\d+(?:\.\d+)?)$/', trim($regen), $m) === 1) {
+            return [(int)$m[1], (float)$m[2]];
+        }
+
+        throw new ConfigException("Stat '$id' regen must be \"amount/minutes\" or an object with amount and minutes.");
+    }
+
+    /**
+     * @param array<string, mixed> $raw Raw stat values by stat id.
+     *
+     * @return array<string, int>
+     *
+     * @throws ConfigException If a value is not a whole number.
+     */
+    private function buildStatValues(string $owner, array $raw): array {
+        $values = [];
+
+        foreach ($raw as $id => $value) {
+            if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
+                throw new ConfigException("The $owner has an invalid value for stat '$id'; it must be a whole number.");
+            }
+
+            $values[(string)$id] = (int)$value;
+        }
+
+        return $values;
     }
 
     /**
@@ -187,6 +261,7 @@ final class GameLoader {
             actions: $this->buildActions("type '$id'", (array)($t['actions'] ?? [])),
             responses: $this->buildResponses("type '$id'", (array)($t['responses'] ?? [])),
             portable: (bool)($t['portable'] ?? true),
+            stats: $this->buildStatValues("type '$id'", (array)($t['stats'] ?? [])),
         );
     }
 
@@ -199,9 +274,10 @@ final class GameLoader {
         return new Item(
             id: $id,
             type: (string)($i['type'] ?? ''),
-            values: array_diff_key($i, ['type' => 1, 'actions' => 1, 'responses' => 1]),
+            values: array_diff_key($i, ['type' => 1, 'actions' => 1, 'responses' => 1, 'stats' => 1]),
             actions: $this->buildActions("item '$id'", (array)($i['actions'] ?? [])),
             responses: $this->buildResponses("item '$id'", (array)($i['responses'] ?? [])),
+            stats: $this->buildStatValues("item '$id'", (array)($i['stats'] ?? [])),
         );
     }
 
@@ -216,12 +292,21 @@ final class GameLoader {
         $actions = [];
 
         foreach ($raw as $name => $a) {
-            $a                  = (array)$a;
+            $a      = (array)$a;
+            $amount = [];
+
+            foreach ((array)($a['stats'] ?? []) as $statId => $value) {
+                $amount[(string)$statId] = Amount::parse($value)
+                    ?? throw new ConfigException("The $owner action '$name' has an invalid amount for stat '$statId'; use a number, \"min/max\" or \"this\".");
+            }
+
             $actions[(string)$name] = new Action(
                 name: (string)$name,
                 script: (string)($a['script'] ?? ''),
                 target: $this->buildTarget("$owner action '$name'", (array)($a['target'] ?? []), TargetKind::Self),
                 counter: isset($a['limits']['counter']) ? (int)$a['limits']['counter'] : null,
+                stats: $amount,
+                resisted: isset($a['resisted']) ? (string)$a['resisted'] : null,
             );
         }
 

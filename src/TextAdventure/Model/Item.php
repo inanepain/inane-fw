@@ -23,6 +23,7 @@ final readonly class Item {
      * @param array<string, mixed>    $values    Property values, including name.
      * @param array<string, Action>   $actions   Actions added to or replacing the type's.
      * @param array<string, Response> $responses Responses added to or replacing the type's.
+     * @param array<string, int>      $stats     Stat values replacing the type's.
      */
     public function __construct(
         public string $id,
@@ -30,5 +31,6 @@ final readonly class Item {
         public array $values = [],
         public array $actions = [],
         public array $responses = [],
+        public array $stats = [],
     ) {}
 }

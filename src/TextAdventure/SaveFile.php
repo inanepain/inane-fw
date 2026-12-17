@@ -103,6 +103,28 @@ final readonly class SaveFile {
             }
         }
 
+        if ($state->previous !== null && !isset($game->scenes[$state->previous])) {
+            throw new SaveException("Save file refers to unknown previous scene '{$state->previous}'.");
+        }
+
+        foreach ($state->destroyed as $itemId) {
+            if (!isset($game->items[$itemId])) {
+                throw new SaveException("Save file refers to unknown broken item '$itemId'.");
+            }
+        }
+
+        foreach ($state->stats as $owner => $entries) {
+            if ($owner !== Stats::CHARACTER && !isset($game->items[$owner])) {
+                throw new SaveException("Save file has stats for unknown owner '$owner'.");
+            }
+
+            foreach (array_keys($entries) as $statId) {
+                if (!isset($game->stats[$statId])) {
+                    throw new SaveException("Save file refers to unknown stat '$statId'.");
+                }
+            }
+        }
+
         foreach ($state->given as $itemId => $recipientId) {
             if (!isset($game->items[$itemId], $game->items[$recipientId])) {
                 throw new SaveException("Save file records an unknown gift '$itemId' to '$recipientId'.");

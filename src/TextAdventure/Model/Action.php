@@ -20,12 +20,16 @@ namespace Knot\TextAdventure\Model;
 
 final readonly class Action {
     /**
-     * @param null|int $counter Maximum number of uses, unlimited when null.
+     * @param null|int               $counter  Maximum number of uses, unlimited when null.
+     * @param array<string, Amount>  $stats    Stat strengths tested against and applied to the target.
+     * @param null|string            $resisted Script shown when a fixed stat blocks the action.
      */
     public function __construct(
         public string $name,
         public string $script,
         public Target $target,
         public ?int $counter = null,
+        public array $stats = [],
+        public ?string $resisted = null,
     ) {}
 }

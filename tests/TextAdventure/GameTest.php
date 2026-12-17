@@ -9,10 +9,12 @@ use Knot\TextAdventure\Ending;
 use Knot\TextAdventure\Engine;
 use Knot\TextAdventure\Exception\ConfigException;
 use Knot\TextAdventure\Exception\SaveException;
+use Knot\TextAdventure\Model\Amount;
 use Knot\TextAdventure\Model\Property;
 use Knot\TextAdventure\SaveFile;
 use Knot\TextAdventure\Script;
 use Knot\TextAdventure\State;
+use Knot\TextAdventure\StatKind;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/ScriptedIo.php';
@@ -22,6 +24,7 @@ final class GameTest extends TestCase {
     private const string NORMAL  = __DIR__ . '/../../data/adventure/example-normal.json';
     private const string COMPLEX = __DIR__ . '/../../data/adventure/example-complex.json';
     private const string FERRY   = __DIR__ . '/../../data/adventure/example-ferry.json';
+    private const string STATS   = __DIR__ . '/../../data/adventure/example-stats.json';
 
     /**
      * @param array<string, mixed> $patch Replacements applied to the sample config.
@@ -214,8 +217,8 @@ final class GameTest extends TestCase {
         $game = new GameLoader()->load(self::NORMAL);
         $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
 
-        // Trait, library, take key, save, quit.
-        $first = new ScriptedIo([0, 0, 2, 2, 3], ['Ann']);
+        // Trait, library, take key, then Game menu: save, quit.
+        $first = new ScriptedIo([0, 0, 2, 3, 0, 1], ['Ann']);
         $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
         $this->assertTrue($save->exists());
         $this->assertStringContainsString('Game saved.', $first->text);
@@ -296,8 +299,8 @@ final class GameTest extends TestCase {
         $game = new GameLoader()->load(self::FERRY);
         $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
 
-        // Female, brave, inn, take coin, back, give the coin to Tom, save, quit.
-        $first = new ScriptedIo([1, 0, 0, 1, 0, 3, 3, 4], ['Ann']);
+        // Female, brave, inn, take coin, back, give the coin to Tom, then Game menu: save, quit.
+        $first = new ScriptedIo([1, 0, 0, 1, 0, 3, 4, 0, 1], ['Ann']);
         $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
 
         $state = $save->read($game);
@@ -325,8 +328,8 @@ final class GameTest extends TestCase {
         $game = new GameLoader()->load(self::FERRY);
         $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
 
-        // Female, brave, inn, take coin, give it to Elsa (declined), save, quit.
-        $io = new ScriptedIo([1, 0, 0, 1, 2, 2, 3], ['Ann']);
+        // Female, brave, inn, take coin, give it to Elsa (declined), then Game menu: save, quit.
+        $io = new ScriptedIo([1, 0, 0, 1, 2, 3, 0, 1], ['Ann']);
         $this->assertNull(new Engine($game, $io, $io, save: $save)->run());
 
         $state = $save->read($game);
@@ -359,5 +362,147 @@ final class GameTest extends TestCase {
 
         $this->assertSame(['male', 'female'], $game->types['traveller']->properties['gender']->accepted);
         $this->assertNotNull($game->types['traveller']->properties['gender']->check('other'));
+    }
+
+    /**
+     * Play until the script runs out of picks and return what was printed.
+     *
+     * @param list<int>    $picks   Menu choices.
+     * @param list<float>  $delays  Seconds taken over each choice.
+     * @param array<mixed> $patch   Changes to the stats example.
+     */
+    private function playStats(array $picks, array $delays = [], array $patch = []): ScriptedIo {
+        $game = new GameLoader()->load($patch === [] ? self::STATS : $this->variant($patch, self::STATS));
+        $io   = new ScriptedIo($picks, ['Ann'], $delays);
+
+        try {
+            new Engine($game, $io, $io, fn (): float => $io->now)->run();
+        } catch (\OutOfBoundsException) {
+            // The script ends where the picks do.
+        }
+
+        return $io;
+    }
+
+    public function testAmountsAndKindsParse(): void {
+        $this->assertEquals(new Amount(2, 2), Amount::parse(2));
+        $this->assertEquals(new Amount(1, 3), Amount::parse('1/3'));
+        $this->assertTrue(Amount::parse('this')?->fromActor);
+        $this->assertNull(Amount::parse('3/1'));
+        $this->assertNull(Amount::parse('lots'));
+        $this->assertNull(Amount::parse(-1));
+        $this->assertSame(StatKind::Fixed, StatKind::fromConfig('ability'));
+        $this->assertSame(StatKind::Regenerative, StatKind::fromConfig('regen'));
+        $this->assertNull(StatKind::fromConfig('mystery'));
+
+        for ($i = 0; $i < 50; $i++) {
+            $this->assertContains(Amount::parse('1/3')->resolve(), [1, 2, 3]);
+        }
+    }
+
+    public function testActionOnTargetWithoutTheStatBreaksIt(): void {
+        // Take the knife, stab the cup, which has no life.
+        $io = $this->playStats([2, 4]);
+
+        $this->assertStringContainsString('Ann stabs clay cup with kitchen knife.', $io->text);
+        $this->assertStringContainsString('The clay cup breaks.', $io->text);
+
+        // Gone from play: not listed in a scene description afterwards.
+        $this->assertStringNotContainsString('Clay cup loses', $io->text);
+    }
+
+    public function testStabbingARatWearsItDownUntilItBreaks(): void {
+        // Take the knife and stab the rat (life 3, stabs of 1 to 3) until it breaks.
+        $io = $this->playStats([2, 5, 5, 5, 5]);
+
+        $this->assertMatchesRegularExpression('/Fat rat loses [123] Life \(\d left\)\./', $io->text);
+        $this->assertStringContainsString('The fat rat breaks.', $io->text);
+    }
+
+    public function testFixedStatGatesAndResists(): void {
+        // Generic poison (2) against resistance 4 is resisted; dragon juice (7) is not.
+        $tonic = $this->playStats([3, 4]);
+        $this->assertStringContainsString('has built up a resistance', $tonic->text);
+        $this->assertStringNotContainsString('You lose', $tonic->text);
+
+        $juice = $this->playStats([4, 4]);
+        $this->assertStringContainsString('downs dragon juice', $juice->text);
+        $this->assertMatchesRegularExpression('/You lose [234] Life \([678] left\)\./', $juice->text);
+    }
+
+    public function testLosingCharacterLifeReturnsToPreviousSceneFullyRecovered(): void {
+        $patch = ['types' => ['trap' => ['actions' => ['snap' => ['stats' => ['life' => '5']]]]]];
+
+        // Passage (5 left), back, passage again (0 left: lost), then look at the character.
+        $io = $this->playStats([0, 0, 0, 5, 1], [], $patch);
+
+        $this->assertStringContainsString('Your Life has run out.', $io->text);
+        $this->assertStringContainsString('You can not continue.', $io->text);
+        $this->assertGreaterThanOrEqual(3, substr_count($io->text, "\nLaboratory\n"));
+        $this->assertStringContainsString('Life: 10/10 (+1 every 5 min)', $io->text);
+        $this->assertStringContainsString('Poison resistance: 4', $io->text);
+    }
+
+    public function testRegenerativeStatRecoversWithPlayTime(): void {
+        $patch = ['types' => ['trap' => ['actions' => ['snap' => ['stats' => ['life' => '5']]]]]];
+
+        // Hit to 5, then ten minutes pass before the profile is opened: two points back.
+        $io = $this->playStats([0, 1, 1], [0.0, 600.0, 0.0], $patch);
+
+        $this->assertStringContainsString('Life: 7/10 (+1 every 5 min)', $io->text);
+    }
+
+    public function testProfileShowsInventoryAndCharacter(): void {
+        // Take the knife, then open Profile: inventory, then back out and open character.
+        $io = $this->playStats([2, 6, 0, 1]);
+
+        $this->assertStringContainsString("Inventory\n- kitchen knife (Sharp.)", $io->text);
+        $this->assertStringContainsString("Character\nName: Ann\nLife: 10/10", $io->text);
+    }
+
+    public function testWornStatsAndBrokenItemsAreSaved(): void {
+        $patch = ['types' => ['trap' => ['actions' => ['snap' => ['stats' => ['life' => '5']]]]]];
+        $game  = new GameLoader()->load($this->variant($patch, self::STATS));
+        $save  = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        // Take the knife, break the cup, go through the passage (5 left), then Game menu: save, quit.
+        $first = new ScriptedIo([2, 4, 0, 2, 0, 1], ['Ann']);
+        $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
+
+        $state = $save->read($game);
+        $this->assertSame(['cup'], $state->destroyed);
+        $this->assertSame(5, $state->stats['@character']['life']['value']);
+        $this->assertSame('lab', $state->previous);
+
+        // Resuming does not set off the trap again, and shows the worn life.
+        $second = new ScriptedIo([1, 1], []);
+
+        try {
+            new Engine($game, $second, $second, save: $save)->run(true);
+        } catch (\OutOfBoundsException) {
+            // The script ends after the profile.
+        }
+
+        $this->assertStringNotContainsString('hidden dart', $second->text);
+        $this->assertStringContainsString('Life: 5/10', $second->text);
+
+        unlink($save->path);
+        rmdir(dirname($save->path));
+    }
+
+    public function testUnknownStatAndBadAmountAreRejected(): void {
+        $loader = new GameLoader();
+
+        try {
+            $loader->load($this->variant(['items' => ['rat' => ['stats' => ['luck' => 3]]]], self::STATS));
+            $this->fail('Unknown stat should be rejected.');
+        } catch (ConfigException $e) {
+            $this->assertStringContainsString("uses unknown stat 'luck'", $e->getMessage());
+        }
+
+        $this->expectException(ConfigException::class);
+        $this->expectExceptionMessageIsOrContains('invalid amount');
+
+        $loader->load($this->variant(['types' => ['knife' => ['actions' => ['stab' => ['stats' => ['life' => 'lots']]]]]], self::STATS));
     }
 }
