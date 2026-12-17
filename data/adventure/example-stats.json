@@ -116,9 +116,9 @@
             "actions": {
                 "drink": {
                     "script": "{{self}} downs {{this}} and the cellar spins.",
-                    "limits": { "counter": 1 },
+                    "limits": { "counter": 4 },
                     "target": { "kind": "self" },
-                    "stats": { "poison": 7, "life": "2/4" }
+                    "stats": { "poison": 7, "life": "3/7" }
                 }
             }
         },

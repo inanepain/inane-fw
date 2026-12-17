@@ -1,0 +1,7 @@
+CREATE TABLE raid.rarities (
+	id     INT UNSIGNED AUTO_INCREMENT
+		PRIMARY KEY,
+	code   VARCHAR(3)  NOT NULL,
+	rarity VARCHAR(15) NOT NULL,
+	stars  INT         NOT NULL,
+	colour VARCHAR(15) NULL);

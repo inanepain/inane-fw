@@ -1,0 +1,8 @@
+CREATE TABLE gitea.upload (
+	id   BIGINT AUTO_INCREMENT
+		PRIMARY KEY,
+	uuid VARCHAR(40)  NULL,
+	name VARCHAR(255) NULL,
+	CONSTRAINT UQE_upload_uuid
+		UNIQUE (uuid))
+	ROW_FORMAT = DYNAMIC;

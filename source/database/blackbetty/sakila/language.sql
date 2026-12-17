@@ -1,0 +1,5 @@
+CREATE TABLE sakila.language (
+	language_id TINYINT UNSIGNED AUTO_INCREMENT
+		PRIMARY KEY,
+	name        CHAR(20)                            NOT NULL,
+	last_update TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL ON UPDATE CURRENT_TIMESTAMP);

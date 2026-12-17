@@ -532,7 +532,7 @@ final class Engine {
         }
 
         $this->state->destroy($targetId);
-        $this->say('The ' . $this->resolver->name($targetId) . ' breaks.', Tone::Danger);
+        $this->say(ucfirst($this->resolver->name($targetId)) . ' breaks.', Tone::Danger);
     }
 
     /**

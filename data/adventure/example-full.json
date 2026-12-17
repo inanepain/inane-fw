@@ -1,0 +1,446 @@
+{
+    "game": {
+        "name": "The Fogbound Keep",
+        "description": "Get past the gatekeeper, the hound and the clock, and leave the keep one way or another.",
+        "version": "1.0.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "Fog hangs over the keep. {{self}}, aged {{self.age}}, has {{self.life}} life and a long night ahead.",
+        "start": "gate",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "{{self}} the {{self.trait}} left the keep with {{self.life}} life. Thanks for playing!",
+        "timeLimit": 3600
+    },
+    "stats": {
+        "life": {
+            "name": "Life",
+            "kind": "regenerative",
+            "regen": "1/2"
+        },
+        "ward": {
+            "name": "Ward",
+            "kind": "ability"
+        }
+    },
+    "character": {
+        "type": "adventurer",
+        "create": true,
+        "fields": ["name", "gender", "trait", "age"]
+    },
+    "types": {
+        "adventurer": {
+            "name": "Adventurer",
+            "description": "The player character.",
+            "properties": {
+                "name": {
+                    "description": "What others call you.",
+                    "accepted": "string",
+                    "validation": "/^[A-Za-z][A-Za-z ]{1,19}$/"
+                },
+                "gender": {
+                    "description": "Male or female.",
+                    "accepted": ["male", "female"]
+                },
+                "trait": {
+                    "description": "Your best quality.",
+                    "accepted": ["brave", "clever", "quick"]
+                },
+                "age": {
+                    "description": "Your age in years.",
+                    "accepted": "int",
+                    "validation": "/^(1[6-9]|[2-9][0-9])$/"
+                }
+            },
+            "stats": { "life": 12, "ward": 3 },
+            "actions": {},
+            "responses": {
+                "startled": {
+                    "on": { "action": "snarl", "from": "beast" },
+                    "script": "{{self}} flinches as {{target}} snarls.",
+                    "limits": { "counter": 2 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "person": {
+            "name": "Person",
+            "description": "Someone who can be spoken to.",
+            "portable": false,
+            "properties": {
+                "mood": {
+                    "description": "How they feel tonight.",
+                    "accepted": ["stern", "sleepy"]
+                }
+            },
+            "actions": {
+                "greet": {
+                    "script": "{{this}} eyes you. \"A {{self.trait}} {{self.gender}} of {{self.age}} out in this fog? Brave or foolish, {{self}}.\"",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "type", "ref": "adventurer" }
+                }
+            },
+            "responses": {
+                "refuse-junk": {
+                    "on": { "action": "give", "from": "rusty-spoon" },
+                    "script": "{{this}} pushes {{target}} back. \"I am not a beggar, {{self}}.\"",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "item" },
+                    "accepts": false
+                }
+            }
+        },
+        "beast": {
+            "name": "Beast",
+            "description": "Something with teeth.",
+            "portable": false,
+            "properties": {
+                "mood": {
+                    "description": "How it feels about you.",
+                    "accepted": ["hostile", "wary"]
+                }
+            },
+            "stats": { "life": 4 },
+            "actions": {
+                "snarl": {
+                    "script": "{{this}} bares its teeth.",
+                    "limits": { "counter": 2 },
+                    "target": { "kind": "type", "ref": "adventurer" }
+                },
+                "bite": {
+                    "script": "{{this}} lunges and bites {{self}}.",
+                    "limits": { "counter": 2 },
+                    "target": { "kind": "type", "ref": "adventurer" },
+                    "stats": { "life": "1/3" }
+                }
+            },
+            "responses": {
+                "flinch": {
+                    "on": { "action": "strike", "from": "weapon" },
+                    "script": "{{this}} yelps as {{target}} cuts it.",
+                    "limits": { "counter": 3 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "thing": {
+            "name": "Thing",
+            "description": "Something that can be broken.",
+            "portable": false,
+            "properties": {},
+            "actions": {},
+            "responses": {}
+        },
+        "trap": {
+            "name": "Trap",
+            "description": "It bites.",
+            "portable": false,
+            "properties": {},
+            "actions": {
+                "snap": {
+                    "script": "Hidden spikes shoot up through the flagstones and catch {{self}}.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "type", "ref": "adventurer" },
+                    "stats": { "life": "1/3" }
+                }
+            },
+            "responses": {}
+        },
+        "weapon": {
+            "name": "Weapon",
+            "description": "Made for hurting things.",
+            "properties": {},
+            "stats": { "life": 1 },
+            "actions": {
+                "strike": {
+                    "script": "{{self}} strikes {{target}} with {{this}}.",
+                    "target": { "kind": "type", "ref": "beast" },
+                    "stats": { "life": "this" }
+                },
+                "smash": {
+                    "script": "{{self}} brings {{this}} down on {{target}}.",
+                    "target": { "kind": "type", "ref": "thing" },
+                    "stats": { "life": 1 }
+                }
+            },
+            "responses": {}
+        },
+        "lamp": {
+            "name": "Lamp",
+            "description": "A source of light.",
+            "properties": {},
+            "actions": {
+                "light": {
+                    "script": "{{self}} lights {{this}} and the fog turns gold.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" }
+                }
+            },
+            "responses": {}
+        },
+        "key": {
+            "name": "Key",
+            "description": "Opens a lock.",
+            "properties": {
+                "material": {
+                    "description": "What the key is made of.",
+                    "accepted": ["iron", "brass"]
+                }
+            },
+            "actions": {},
+            "responses": {}
+        },
+        "poison": {
+            "name": "Poison",
+            "description": "A bottle of something nasty.",
+            "properties": {},
+            "actions": {
+                "drink": {
+                    "script": "{{self}} swallows {{this}}.",
+                    "resisted": "It tastes foul, but {{self}}'s ward holds.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" },
+                    "stats": { "ward": 2, "life": "1/2" }
+                }
+            },
+            "responses": {}
+        },
+        "gift": {
+            "name": "Gift",
+            "description": "Something to offer someone.",
+            "properties": {},
+            "actions": {},
+            "responses": {}
+        },
+        "document": {
+            "name": "Document",
+            "description": "Something to read.",
+            "properties": {
+                "text": {
+                    "description": "What it says.",
+                    "accepted": "string"
+                }
+            },
+            "actions": {
+                "read": {
+                    "script": "{{self}} reads {{this}}: {{this.text}}",
+                    "target": { "kind": "self" }
+                }
+            },
+            "responses": {}
+        }
+    },
+    "items": {
+        "gatekeeper": {
+            "type": "person",
+            "name": "Mara the gatekeeper",
+            "mood": "stern",
+            "responses": {
+                "accept-coin": {
+                    "on": { "action": "give", "from": "coin" },
+                    "script": "{{this}} bites {{target}}, grunts and unbars the gate for {{self}}.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "item" }
+                }
+            }
+        },
+        "stablehand": {
+            "type": "person",
+            "name": "Joss the stablehand",
+            "mood": "sleepy",
+            "responses": {
+                "decline-coin": {
+                    "on": { "action": "give", "from": "coin" },
+                    "script": "{{this}} yawns and slides {{target}} back. \"Pay Mara, not me, {{self}}.\"",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "item" },
+                    "accepts": false
+                }
+            }
+        },
+        "hound": {
+            "type": "beast",
+            "name": "Cinder the hound",
+            "mood": "hostile",
+            "stats": { "life": 6 }
+        },
+        "spike-trap": {
+            "type": "trap",
+            "name": "spike trap"
+        },
+        "crate": {
+            "type": "thing",
+            "name": "old crate"
+        },
+        "coin": {
+            "type": "gift",
+            "name": "bronze coin"
+        },
+        "rusty-spoon": {
+            "type": "gift",
+            "name": "rusty spoon"
+        },
+        "sword": {
+            "type": "weapon",
+            "name": "short sword",
+            "stats": { "life": 3 }
+        },
+        "lamp": {
+            "type": "lamp",
+            "name": "storm lamp"
+        },
+        "brass-key": {
+            "type": "key",
+            "name": "brass key",
+            "material": "brass",
+            "actions": {
+                "unlock": {
+                    "script": "{{self}} turns {{this}} and the {{target}} swings open.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "scene", "ref": "rune-door" }
+                }
+            }
+        },
+        "iron-key": {
+            "type": "key",
+            "name": "iron key",
+            "material": "iron"
+        },
+        "bitter-root": {
+            "type": "poison",
+            "name": "bitter root"
+        },
+        "viper-venom": {
+            "type": "poison",
+            "name": "viper venom",
+            "actions": {
+                "drink": {
+                    "script": "{{self}} downs {{this}} and the world tilts.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" },
+                    "stats": { "ward": 5, "life": "2/4" }
+                }
+            }
+        },
+        "notice": {
+            "type": "document",
+            "name": "tattered notice",
+            "text": "The hound fears steel. Mara takes bronze. The brass key hangs in the garden."
+        }
+    },
+    "scenes": {
+        "gate": {
+            "name": "Keep gate",
+            "description": "Where the game begins.",
+            "script": "The gate is barred. {{gatekeeper}} watches from her booth, and a stable leans against the wall.",
+            "items": ["gatekeeper", "lamp"],
+            "outputs": [
+                { "scene": "stable", "label": "Look in the stable" },
+                {
+                    "scene": "courtyard",
+                    "label": "Go through the gate",
+                    "requires": [{ "item": "coin", "givenTo": "gatekeeper" }]
+                },
+                { "scene": "moat", "label": "Wade into the moat" }
+            ]
+        },
+        "moat": {
+            "name": "Moat",
+            "description": "Death by cold water.",
+            "script": "The weeds close around your legs.",
+            "ending": "dead",
+            "rewind": "gate"
+        },
+        "stable": {
+            "name": "Stable",
+            "description": "A source of useful things.",
+            "script": "Straw and harness. {{stablehand}} dozes by an old crate, a bronze coin and a short sword at hand.",
+            "items": ["stablehand", "coin", "sword", "crate", "rusty-spoon"],
+            "outputs": [
+                { "scene": "gate", "label": "Back to the gate" }
+            ]
+        },
+        "courtyard": {
+            "name": "Courtyard",
+            "description": "The hub of the keep.",
+            "script": "Fog pools between the walls. Doors open to a hall and a garden, and a notice flaps on a post.",
+            "items": ["spike-trap", "notice"],
+            "outputs": [
+                { "scene": "hall", "label": "Enter the great hall" },
+                { "scene": "garden", "label": "Slip into the garden" },
+                { "scene": "gate", "label": "Back to the gate" }
+            ]
+        },
+        "garden": {
+            "name": "Garden",
+            "description": "More items, some of them dangerous.",
+            "script": "A dead garden. A brass key hangs from a hook, and bottles sit on a bench.",
+            "items": ["brass-key", "iron-key", "viper-venom", "bitter-root"],
+            "outputs": [
+                { "scene": "courtyard", "label": "Back to the courtyard" }
+            ]
+        },
+        "hall": {
+            "name": "Great hall",
+            "description": "A creature, a timed climb and a locked door.",
+            "script": "A vast, cold hall. Stairs climb to a tower, and a rune-carved door stands at the far end.",
+            "items": ["hound"],
+            "limits": {
+                "requires": [
+                    {
+                        "item": "lamp",
+                        "success": "The lamp pushes back the dark.",
+                        "failure": "It is too dark to enter without a light."
+                    }
+                ]
+            },
+            "outputs": [
+                { "scene": "tower", "label": "Climb the tower stairs" },
+                { "scene": "rune-door", "label": "Try the rune door", "requires": ["brass-key"] },
+                { "scene": "courtyard", "label": "Back to the courtyard" }
+            ]
+        },
+        "tower": {
+            "name": "Tower",
+            "description": "A timed scene that redirects on timeout.",
+            "script": "The tower sways. Mortar rains down and the floor is cracking.",
+            "limits": {
+                "time": { "seconds": 30, "redirect": "collapse" }
+            },
+            "outputs": [
+                { "scene": "escape", "label": "Signal the rescue boat", "requires": ["lamp"] },
+                { "scene": "hall", "label": "Run back down" }
+            ]
+        },
+        "collapse": {
+            "name": "Collapse",
+            "description": "Death by dithering.",
+            "script": "The floor gives way and you fall into the dark.",
+            "ending": "dead",
+            "rewind": "courtyard"
+        },
+        "rune-door": {
+            "name": "Rune door",
+            "description": "A timed scene that restarts on timeout.",
+            "script": "Three glowing runes burn on the door. Press them in the right order before they fade.",
+            "limits": {
+                "time": { "seconds": 20 }
+            },
+            "outputs": [
+                { "scene": "vault", "label": "Press the runes" },
+                { "scene": "hall", "label": "Step back" }
+            ]
+        },
+        "escape": {
+            "name": "Escape",
+            "description": "The plain ending.",
+            "script": "A boat slides out of the fog. {{self}} climbs aboard as the tower falls.",
+            "ending": "complete"
+        },
+        "vault": {
+            "name": "Vault",
+            "description": "The rich ending.",
+            "script": "The door opens on a hoard of old gold. {{self}} walks out a rich {{self.gender}}.",
+            "ending": "complete"
+        }
+    }
+}

@@ -25,6 +25,7 @@ final class GameTest extends TestCase {
     private const string COMPLEX = __DIR__ . '/../../data/adventure/example-complex.json';
     private const string FERRY   = __DIR__ . '/../../data/adventure/example-ferry.json';
     private const string STATS   = __DIR__ . '/../../data/adventure/example-stats.json';
+    private const string FULL    = __DIR__ . '/../../data/adventure/example-full.json';
 
     /**
      * @param array<string, mixed> $patch Replacements applied to the sample config.
@@ -405,7 +406,7 @@ final class GameTest extends TestCase {
         $io = $this->playStats([2, 4]);
 
         $this->assertStringContainsString('Ann stabs clay cup with kitchen knife.', $io->text);
-        $this->assertStringContainsString('The clay cup breaks.', $io->text);
+        $this->assertStringContainsString('Clay cup breaks.', $io->text);
 
         // Gone from play: not listed in a scene description afterwards.
         $this->assertStringNotContainsString('Clay cup loses', $io->text);
@@ -416,7 +417,7 @@ final class GameTest extends TestCase {
         $io = $this->playStats([2, 5, 5, 5, 5]);
 
         $this->assertMatchesRegularExpression('/Fat rat loses [123] Life \(\d left\)\./', $io->text);
-        $this->assertStringContainsString('The fat rat breaks.', $io->text);
+        $this->assertStringContainsString('Fat rat breaks.', $io->text);
     }
 
     public function testFixedStatGatesAndResists(): void {
@@ -427,7 +428,9 @@ final class GameTest extends TestCase {
 
         $juice = $this->playStats([4, 4]);
         $this->assertStringContainsString('downs dragon juice', $juice->text);
-        $this->assertMatchesRegularExpression('/You lose [234] Life \([678] left\)\./', $juice->text);
+        // Dragon juice hits for a random 3 to 7 against life 10.
+        $this->assertSame(1, preg_match('/You lose ([3-7]) Life \((\d) left\)\./', $juice->text, $m));
+        $this->assertSame(10, (int)$m[1] + (int)$m[2]);
     }
 
     public function testLosingCharacterLifeReturnsToPreviousSceneFullyRecovered(): void {
@@ -504,5 +507,80 @@ final class GameTest extends TestCase {
         $this->expectExceptionMessageIsOrContains('invalid amount');
 
         $loader->load($this->variant(['types' => ['knife' => ['actions' => ['stab' => ['stats' => ['life' => 'lots']]]]]], self::STATS));
+    }
+
+    /**
+     * Picks that take the coin and sword, pay Mara, collect the key and lamp, then reach the hall.
+     *
+     * Female, brave; stable, take coin, take sword, smash crate, offer coin to Joss (declined), gate,
+     * take lamp, light it, pay Mara, courtyard, garden, take key, courtyard, hall.
+     *
+     * @var list<int>
+     */
+    private const array TO_HALL = [1, 0, 0, 1, 1, 2, 2, 0, 3, 3, 3, 1, 1, 1, 0, 0];
+
+    /**
+     * @param list<int>   $picks  Menu choices.
+     * @param list<float> $delays Seconds taken over each choice.
+     */
+    private function playFull(array $picks, array $delays = []): ScriptedIo {
+        $game = new GameLoader()->load(self::FULL);
+        $io   = new ScriptedIo($picks, ['Ann', '30'], $delays);
+
+        try {
+            $this->assertSame(Ending::Complete, new Engine($game, $io, $io, fn (): float => $io->now)->run());
+        } catch (\OutOfBoundsException) {
+            // The script ended before the game did.
+        }
+
+        return $io;
+    }
+
+    public function testFullGameLoadsWithoutWarnings(): void {
+        $loader = new GameLoader();
+        $game   = $loader->load(self::FULL);
+
+        $this->assertSame([], $loader->warnings);
+        $this->assertSame(['life', 'ward'], array_keys($game->stats));
+        $this->assertSame(StatKind::Fixed, $game->stats['ward']->kind);
+    }
+
+    public function testFullGamePlainEscape(): void {
+        // In the hall: strike the hound twice (3 damage each against life 6), then the tower and the boat.
+        $io = $this->playFull([...self::TO_HALL, 3, 3, 0, 0]);
+
+        $this->assertStringContainsString('A brave female of 30 out in this fog?', $io->text);
+        $this->assertStringContainsString("Joss the stablehand yawns and slides bronze coin back", $io->text);
+        $this->assertStringContainsString('Mara the gatekeeper bites bronze coin', $io->text);
+        $this->assertStringContainsString('The lamp pushes back the dark.', $io->text);
+        $this->assertStringContainsString('Ann flinches as Cinder the hound snarls.', $io->text);
+        $this->assertStringContainsString('Cinder the hound yelps as short sword cuts it.', $io->text);
+        $this->assertStringContainsString('Cinder the hound breaks.', $io->text);
+        $this->assertStringContainsString('You have 30 seconds to decide.', $io->text);
+        $this->assertStringContainsString('Ann the brave left the keep', $io->text);
+    }
+
+    public function testFullGameVaultThroughRestartingTimer(): void {
+        // Strike twice, use the key (a scene action), let the rune timer run out once, then press the runes.
+        $picks  = [...self::TO_HALL, 3, 3, 3, 0, 0];
+        $delays = [...array_fill(0, count(self::TO_HALL) + 3, 0.0), 30.0, 0.0];
+
+        $io = $this->playFull($picks, $delays);
+
+        $this->assertStringContainsString('Ann turns brass key and the Rune door swings open.', $io->text);
+        $this->assertStringContainsString("Time's up!", $io->text);
+        $this->assertSame(2, substr_count($io->text, 'Three glowing runes'));
+        $this->assertStringContainsString('walks out a rich female', $io->text);
+    }
+
+    public function testFullGameWardResistsRootButNotVenom(): void {
+        // Garden: take the bitter root and drink it, then take the viper venom and drink that.
+        $io = $this->playFull([...array_slice(self::TO_HALL, 0, 14), 3, 3, 2, 2]);
+
+        $this->assertStringContainsString("swallows bitter root.\nIt tastes foul, but Ann's ward holds.\n", $io->text);
+
+        $after = substr($io->text, (int)strpos($io->text, 'the world tilts'));
+        $this->assertStringContainsString('downs viper venom', $io->text);
+        $this->assertMatchesRegularExpression('/You lose [234] Life \(\d+ left\)\./', $after);
     }
 }

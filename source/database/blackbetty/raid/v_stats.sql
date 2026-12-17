@@ -1,0 +1,21 @@
+CREATE DEFINER = root@localhost VIEW raid.v_stats AS
+SELECT
+	1 AS `id`,
+	1 AS `own`,
+	1 AS `favourite`,
+	1 AS `rarity`,
+	1 AS `faction`,
+	1 AS `role`,
+	1 AS `rate_ayumi`,
+	1 AS `rate_hellhades`,
+	1 AS `name`,
+	1 AS `level`,
+	1 AS `stars`,
+	1 AS `hp`,
+	1 AS `atk`,
+	1 AS `def`,
+	1 AS `spd`,
+	1 AS `crate`,
+	1 AS `cdmg`,
+	1 AS `resist`,
+	1 AS `acc`;

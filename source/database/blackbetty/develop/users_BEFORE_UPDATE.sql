@@ -1,0 +1,7 @@
+CREATE DEFINER = root@localhost TRIGGER develop.users_BEFORE_UPDATE
+	BEFORE UPDATE
+	ON develop.users
+	FOR EACH ROW
+BEGIN
+	set NEW.modified = CURRENT_TIMESTAMP;
+END;

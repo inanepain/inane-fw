@@ -17,7 +17,7 @@ A text adventure engine in `Knot\TextAdventure`. A game is one JSON file: the pl
 
 Every scene menu ends with a *Profile* submenu (*Inventory* and *Character*, which lists properties and stats) and a *Game menu* submenu (*Save game*, *Quit game*). Neither counts as a move, so they do not stop a running clock. Colour is used on a terminal and switched off when `NO_COLOR` is set.
 
-Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving) and `example-stats.json` (stats).
+Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving), `example-stats.json` (stats) and `example-full.json` (every current feature together).
 
 == Config sections
 

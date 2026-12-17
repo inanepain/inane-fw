@@ -1,0 +1,5 @@
+CREATE TABLE gitea.gpg_key_import (
+	key_id  CHAR(16)   NOT NULL
+		PRIMARY KEY,
+	content MEDIUMTEXT NOT NULL)
+	ROW_FORMAT = DYNAMIC;

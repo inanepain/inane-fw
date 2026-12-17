@@ -263,8 +263,8 @@ The response event's built-in handler sends the response and does not return. A 
 :keywords: inanepain, library, console, cli, utility, text-table, prompt
 :homepage: https://github.com/inanepain/cli
 :copyright: Unlicense
-:revnumber: 0.17.0
-:revdate: 2025-09-14
+:revnumber: 26.10.1
+:revdate: 2026-Oct-26
 :experimental:
 :hide-uri-scheme:
 :icons: font
@@ -789,8 +789,8 @@ The response event's built-in handler sends the response and does not return. A 
 :description: HTTP Routing using attributes.
 :keywords: routing, router, route, attribute
 :homepage: https://github.com/inanepain/routing
-:revnumber: 1.4.0
-:revdate: 2025-04-09
+:revnumber: 1.5.0
+:revdate: 2026-10-13
 :copyright: Unlicense
 :experimental:
 :hide-uri-scheme:
@@ -896,8 +896,8 @@ The response event's built-in handler sends the response and does not return. A 
 :keywords: inanepain, inane, library, stdlib, json, xml, array, exception, notice, config
 :copyright: Unlicense
 :homepage: https://gitgithub.com/inanepain/stdlib
-:revnumber: 0.10.0
-:revdate: 2026-09-07
+:revnumber: 0.12.0-dev
+:revdate: 2026-xx-xx
 :experimental:
 :hide-uri-scheme:
 :icons: font
@@ -954,6 +954,113 @@ The response event's built-in handler sends the response and does not return. A 
 
 
 :leveloffset: 1
+
+:leveloffset!:
+
+<<<
+
+:leveloffset: +1
+
+= Text Adventure
+
+A text adventure engine in `Knot\TextAdventure`. A game is one JSON file: the player reads a scene, then chooses what to do.
+
+== Commands
+
+[cols="2,3"]
+|===
+| Command | Purpose
+
+| `adventure:play <file>` (`ap`)
+| Play a game. `--save=<file>` sets the save file (default `data/adventure/saves/<game>.json`), `--resume` continues from it.
+
+| `adventure:validate <file>` (`av`)
+| Check a game and list warnings.
+|===
+
+Every scene menu ends with a *Profile* submenu (*Inventory* and *Character*, which lists properties and stats) and a *Game menu* submenu (*Save game*, *Quit game*). Neither counts as a move, so they do not stop a running clock. Colour is used on a terminal and switched off when `NO_COLOR` is set.
+
+Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving) and `example-stats.json` (stats).
+
+== Config sections
+
+[cols="1,4"]
+|===
+| Section | Contents
+
+| `game`
+| `name`, `description`, `version`, `TextAdventureGameVersion` (structure version, major must match the framework's `1.x`), `start` (scene id), `intro`, `onComplete` (`credits` or `exit`), `onDead` (`rewind`, `restart` or `exit`), `credits`, `timeLimit` (seconds).
+
+| `character`
+| Optional. `type`, `create` (let the player fill in `fields`) and `values` (predefined properties).
+
+| `types`
+| Groups of items: `properties` (`accepted` list, `string` or `int`, plus a `validation` regex), `actions`, `responses`, and `portable` (default true).
+
+| `items`
+| Specific objects: a `type`, property values, and optional `actions` or `responses` that replace the type's.
+
+| `scenes`
+| `name`, `description`, `script`, `items`, `outputs`, `limits`, `ending` and `rewind`.
+|===
+
+=== Scenes
+
+* `outputs`: `{ "scene", "label", "requires": [item ids or requirement objects] }`. The scene with no outputs is an end; `ending` is `complete` or `dead`.
+* `limits.time`: `{ "seconds", "redirect" }`. When time runs out the player goes to `redirect`, or the scene restarts.
+* `limits.requires`: `{ "item", "success", "failure" }` items needed to enter the scene.
+* `rewind`: where a `dead` scene sends the player back to.
+
+=== Scripts
+
+Text may use `+{{reference}}+` or `+{{reference.property}}+`. A bare reference shows `title`, then `name`, of the item and then its type. Special references: `self` (the character), `this` (the item doing it) and `target` (what it is done to). Any other name is an item id.
+
+=== Actions and responses
+
+* An action targets `self`, a `type` (the player picks one of that type), or a `scene` (moves the player; only offered where that scene is an exit). `limits.counter` caps its uses.
+* A response runs after an action matching `on.action` (optionally `on.from`, an item or type id). In its script `this` is the item responding and `target` the item that acted.
+* Items that can not be carried act on the character automatically when the scene is entered.
+
+=== Giving items
+
+Giving is built in: no action needs defining. *Give X to Y* appears for a carried item and a person (a non-portable item) in the scene when that person has a response with `"on": { "action": "give" }` matching the item or its type. The response prints its script and the person keeps the item, so it leaves the inventory. A response with `"accepts": false` refuses instead and the player keeps the item.
+
+An item given away can be required by a scene or choice: `{ "item": "silver-coin", "givenTo": "ferryman" }`. A plain item id in `requires` still means the item is carried. The recipient must be a non-portable item. Gifts are saved with the game.
+
+== Time limits
+
+A timed scene shows the seconds allowed and counts down while waiting for input, warning at 30, 15, 10, 5, 3, 2 and 1 seconds. `game.timeLimit` limits the total time spent deciding; when it runs out the player fails as if dead.
+
+== Validation
+
+Every load checks the structure version, that the start scene exists, that a `complete` ending can be reached from the start, that links, types, items, requirements and script references resolve, and warns about unreachable scenes and scenes that can never lead to a win.
+
+== Stats
+
+A `stats` section defines the stats a game uses:
+
+[source,json]
+----
+"stats": {
+    "life":   { "name": "Life", "kind": "regenerative", "regen": "1/5" },
+    "poison": { "name": "Poison resistance", "kind": "fixed" }
+}
+----
+
+* `kind` is `fixed` (also written `static`, `permanent`, `trait` or `ability`) or `regenerative`. A fixed stat never changes.
+* `regen` is `"x/y"`: recover `x` points every `y` minutes of play (or `{ "amount": x, "minutes": y }`). Recovery stops at the starting value, and only runs while the player is playing.
+* A type or item gives values with `"stats": { "life": 10 }`. An item's values replace its type's. For the character type this is the starting and maximum value.
+* An action uses stats with `"stats": { "life": "1/3", "poison": 7 }`. A number is a fixed strength, `"1/3"` is a random strength from 1 to 3, and `"this"` takes the value of the item doing the action. An item's action replaces its type's action of the same name, so one poison can be stronger than the others.
+
+When an action with stats is taken on a target:
+
+. Every fixed stat on the action must be at least the target's value, otherwise the action is *resisted* and does nothing more. The optional `resisted` script is shown.
+. Each regenerative stat on the action then reduces the target's stat by its strength.
+. A target that has no such stat counts as having it at 0, so it gives way at once. A target at 0 or less is *depleted*.
+
+A depleted item breaks and is removed from play. If the character is depleted the game is lost: the player returns to the previous scene with regenerative stats restored (`onDead: exit` ends the game and `restart` starts over). Things that can not be carried can act on the character when the scene is entered, which makes traps.
+
+Scripts can show the character's current stats, for example `+{{self.life}}+`.
 
 :leveloffset!:
 

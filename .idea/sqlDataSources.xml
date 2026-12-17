@@ -29,6 +29,20 @@
         </node>
       </scope>
     </mapping>
+    <mapping uuid="0a0ad8e1-a774-4614-a7fd-35048a5479b6" name="BlackBetty Mapping">
+      <data-sources db="a564ab44-f448-4fbb-b1bd-b24542e28d60" ddl="be99f6ff-2d5f-46da-aedd-132458c48d80" />
+      <scope>
+        <node kind="schema">
+          <name qname="annotations" />
+          <name qname="develop" />
+          <name qname="gitea" />
+          <name qname="raid" />
+          <name qname="sakila" />
+          <name qname="wf" />
+          <name qname="world_x" />
+        </node>
+      </scope>
+    </mapping>
   </component>
   <component name="SqlDataSourceStorage">
     <option name="dataSources">
@@ -90,6 +104,18 @@
               <entry key="$PROJECT_DIR$/source/database/inane-fw/main" value="main" />
             </map>
           </option>
+        </State>
+        <State>
+          <option name="id" value="be99f6ff-2d5f-46da-aedd-132458c48d80" />
+          <option name="name" value="BlackBetty (DDL)" />
+          <option name="dbmsName" value="MYSQL" />
+          <option name="urls">
+            <array>
+              <option value="file://$PROJECT_DIR$/source/database/blackbetty" />
+            </array>
+          </option>
+          <option name="group" value="BlackBetty" />
+          <option name="outLayout" value="File per object by schema.groovy" />
         </State>
       </list>
     </option>
