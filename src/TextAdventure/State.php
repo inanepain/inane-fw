@@ -140,7 +140,10 @@ final class State {
         $walk        = is_array($data['walk'] ?? null) ? $data['walk'] : null;
         $state->walk = $walk === null ? null : [
             'origin'      => (string)($walk['origin'] ?? ''),
-            'before'      => isset($walk['before']) ? (string)$walk['before'] : null,
+            // Saves from before this key existed keep the old behaviour: turning back leaves the origin as previous.
+            'before'      => array_key_exists('before', $walk)
+                ? ($walk['before'] === null ? null : (string)$walk['before'])
+                : (string)($walk['origin'] ?? ''),
             'destination' => (string)($walk['destination'] ?? ''),
             'via'         => (string)($walk['via'] ?? ''),
             'step'        => (int)($walk['step'] ?? 0),
