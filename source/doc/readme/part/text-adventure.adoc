@@ -98,3 +98,9 @@ When an action with stats is taken on a target:
 A depleted item breaks and is removed from play. If the character is depleted the game is lost: the player returns to the previous scene with regenerative stats restored (`onDead: exit` ends the game and `restart` starts over). Things that can not be carried can act on the character when the scene is entered, which makes traps.
 
 Scripts can show the character's current stats, for example `+{{self.life}}+`.
+
+== Game Configurations
+
+Some example game configurations to try.
+
+include::./text-adventure/game-the-fogbound-keep.adoc[leveloffset=+1]

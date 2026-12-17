@@ -980,7 +980,7 @@ A text adventure engine in `Knot\TextAdventure`. A game is one JSON file: the pl
 
 Every scene menu ends with a *Profile* submenu (*Inventory* and *Character*, which lists properties and stats) and a *Game menu* submenu (*Save game*, *Quit game*). Neither counts as a move, so they do not stop a running clock. Colour is used on a terminal and switched off when `NO_COLOR` is set.
 
-Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving) and `example-stats.json` (stats).
+Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving), `example-stats.json` (stats) and `example-full.json` (every current feature together).
 
 == Config sections
 
@@ -1061,6 +1061,358 @@ When an action with stats is taken on a target:
 A depleted item breaks and is removed from play. If the character is depleted the game is lost: the player returns to the previous scene with regenerative stats restored (`onDead: exit` ends the game and `restart` starts over). Things that can not be carried can act on the character when the scene is entered, which makes traps.
 
 Scripts can show the character's current stats, for example `+{{self.life}}+`.
+
+== Game Configurations
+
+Some example game configurations to try.
+
+:leveloffset: +1
+
+= Game: The Fogbound Keep
+
+Get past the gatekeeper, the hound and the clock, and leave the keep one way or another.
+
+"The Fogbound Keep" is the example game that uses every feature the engine currently has: character creation, stats, giving and talking, item requirements, timed scenes, hazards and several endings. It validates with no warnings.
+
+[cols="1,3"]
+|===
+| File | `data/adventure/example-full.json`
+| Version | 1.0.0 (structure version `1.0`)
+| Play | `bin/inane-fw adventure:play data/adventure/example-full.json`
+| Check | `bin/inane-fw adventure:validate data/adventure/example-full.json`
+| Resume | `bin/inane-fw adventure:play data/adventure/example-full.json --resume`
+|===
+
+== The story
+
+Fog hangs over the keep. The player arrives at the gate at night with a limited supply of life and a one-hour clock. The gate is barred by Mara the gatekeeper, who wants a bronze coin. Beyond it are a courtyard with a hidden trap, a garden full of bottles and keys, and a great hall guarded by a hound. A tower is falling down, and a rune-carved door hides the keep's gold.
+
+== Game settings
+
+[cols="1,3"]
+|===
+| Setting | Value
+
+| Start scene | `gate`
+| Time limit | 3600 seconds of play for the whole game. When it runs out the player is lost, as if dead.
+| When completed | `credits`: the credits are shown, then the game ends.
+| When dead | `rewind`: the player goes back to the dead scene's `rewind` target.
+| Intro | `+Fog hangs over the keep. {{self}}, aged {{self.age}}, has {{self.life}} life and a long night ahead.+`
+| Credits | `+{{self}} the {{self.trait}} left the keep with {{self.life}} life. Thanks for playing!+`
+|===
+
+== Character creation
+
+The player creates their own character at the start. The `adventurer` type defines four fields, asked in this order:
+
+[cols="1,2,3"]
+|===
+| Field | Accepts | Notes
+
+| `name`
+| Text
+| 2 to 20 letters and spaces, starting with a letter (checked with a regex).
+
+| `gender`
+| `male` or `female`
+| Chosen from a menu. Shown in the greetings and the vault ending as `+{{self.gender}}+`.
+
+| `trait`
+| `brave`, `clever` or `quick`
+| Chosen from a menu. Shown in the greetings and the credits.
+
+| `age`
+| Whole number from 16 to 99
+| Asked as text and checked with a regex.
+|===
+
+The character starts with *life 12* and *ward 3*. Gender and trait only change the text that is shown; the story does not branch on them.
+
+== Stats
+
+[cols="1,1,3"]
+|===
+| Stat | Kind | How it works
+
+| Life (`life`)
+| Regenerative, `1/2`
+| Worn down by hits. Recovers 1 point every 2 minutes of play, up to the starting value. The character has 12. When it reaches 0 the game is lost and the player returns to the previous scene with life back at full.
+
+| Ward (`ward`)
+| Fixed (an `ability`)
+| Never changes. The character has 3. It is a resistance: an action that carries a ward of less than 3 has no effect on the character.
+|===
+
+== Things in the keep
+
+=== People and creatures
+
+[cols="2,2,4"]
+|===
+| Name | Type | Details
+
+| Mara the gatekeeper
+| `person` (stern)
+| Greets the player when the gate scene is entered. Accepts the bronze coin and unbars the gate. Refuses the rusty spoon.
+
+| Joss the stablehand
+| `person` (sleepy)
+| Greets the player when the stable is entered. Declines the bronze coin ("Pay Mara, not me") and the player keeps it. Refuses the rusty spoon.
+
+| Cinder the hound
+| `beast` (hostile), life 6
+| Acts on the player when the great hall is entered: it snarls (the player flinches) and bites for 1 to 3 life. Each can happen twice in total. Yelps when struck by a weapon. Breaks when its life reaches 0.
+|===
+
+People and creatures can not be picked up. A person responds to being given things, and a creature responds to being struck.
+
+=== Objects
+
+[cols="2,2,4"]
+|===
+| Name | Type | Details
+
+| bronze coin
+| `gift`
+| The toll for the gate. Give it to Mara, not Joss.
+
+| rusty spoon
+| `gift`
+| Junk. Everyone refuses it, so it stays in the inventory.
+
+| short sword
+| `weapon`, life 3
+| *Strike* a beast for as much damage as the sword's own life value (3). *Smash* a breakable thing such as the old crate.
+
+| storm lamp
+| `lamp`
+| *Light* it once. It is needed to enter the great hall and to signal from the tower.
+
+| brass key
+| `key` (brass)
+| Its own *Unlock* action opens the way to the rune door, and only works from where the rune door is an exit.
+
+| iron key
+| `key` (iron)
+| A decoy. It does nothing.
+
+| bitter root
+| `poison`
+| Generic poison. *Drink* it: ward 2 against the character's ward 3, so it is resisted and does nothing.
+
+| viper venom
+| `poison`
+| *Drink* it: ward 5 beats the character's ward 3, so it takes 2 to 4 life.
+
+| old crate
+| `thing`
+| Breakable scenery. It has no life stat, so one smash breaks it.
+
+| spike trap
+| `trap`
+| Scenery that hits the player for 1 to 3 life the first time the courtyard is entered.
+
+| tattered notice
+| `document`
+| *Read* it for a hint.
+|===
+
+== Scenes
+
+[cols="2,3,3,3"]
+|===
+| Scene | What is there | Exits | Notes
+
+| Keep gate (`gate`, start)
+| Mara, storm lamp
+| Stable. Courtyard, once the coin has been given to Mara. Moat.
+| Mara greets the player.
+
+| Stable (`stable`)
+| Joss, bronze coin, short sword, old crate, rusty spoon
+| Gate
+| Joss greets the player.
+
+| Moat (`moat`)
+| Nothing
+| None
+| Dead end. Rewinds to the gate.
+
+| Courtyard (`courtyard`)
+| Spike trap, tattered notice
+| Great hall, garden, gate
+| The trap hits once.
+
+| Garden (`garden`)
+| Brass key, iron key, viper venom, bitter root
+| Courtyard
+| A place to try the bottles.
+
+| Great hall (`hall`)
+| Cinder the hound
+| Tower, rune door (needs the brass key), courtyard
+| Entering needs the storm lamp, with its own success and failure messages. The hound acts on entry.
+
+| Tower (`tower`)
+| Nothing
+| Escape (needs the storm lamp), hall
+| 30 seconds. When time runs out the player goes to the collapse.
+
+| Collapse (`collapse`)
+| Nothing
+| None
+| Dead end. Rewinds to the courtyard.
+
+| Rune door (`rune-door`)
+| Nothing
+| Vault, hall
+| 20 seconds. When time runs out the scene simply starts again.
+
+| Escape (`escape`)
+| Nothing
+| None
+| Ending: completed.
+
+| Vault (`vault`)
+| Nothing
+| None
+| Ending: completed.
+|===
+
+[source]
+----
+                       +--> collapse (dead) -> courtyard
+                       |
+ stable <-> gate ---> courtyard <-> garden
+              |           |
+            moat       hall (lamp) --> tower (30s) --> escape (complete)
+            (dead)        |
+                    rune door (key, 20s restarts) --> vault (complete)
+----
+
+== Endings
+
+[cols="1,1,3"]
+|===
+| Ending | Result | How
+
+| Escape (`escape`)
+| Completed
+| Climb the tower and signal the rescue boat with the lamp before the 30 seconds run out.
+
+| Vault (`vault`)
+| Completed
+| Open the rune door with the brass key and press the runes.
+
+| Moat (`moat`)
+| Dead, back to the gate
+| Wade into the moat.
+
+| Collapse (`collapse`)
+| Dead, back to the courtyard
+| Let the tower timer run out.
+|===
+
+== Danger
+
+The character has 12 life. The usual hits are:
+
+* the spike trap, once, for 1 to 3;
+* the hound, up to twice, for 1 to 3 each;
+* the viper venom, once, for 2 to 4.
+
+Together these can add up to more than 12, so drinking the venom is a real risk. If life reaches 0 the player is sent back to the previous scene with full life. Life also recovers slowly while playing, 1 point every 2 minutes.
+
+== Features shown
+
+[cols="2,4"]
+|===
+| Feature | Where
+
+| Character creation with a list, a regex-checked text field and a number
+| Name, gender, trait and age
+
+| Both stat kinds
+| Regenerative life and fixed ward
+
+| Stat `this` amount
+| The sword's strike uses its own life value as damage
+
+| Random stat range
+| Hound bite and spike trap, `1/3`
+
+| Gate that resists (fixed stat)
+| Bitter root against the ward
+
+| Damage that gets through
+| Viper venom
+
+| Target without the stat breaks
+| The old crate
+
+| Things that act on entry
+| The hound and the spike trap
+
+| Responses that accept or refuse
+| Mara and Joss, the rusty spoon
+
+| Item-level responses and actions replacing a type's
+| Mara's coin, Joss's coin, the brass key's unlock, the venom's drink
+
+| Giving as a requirement
+| The gate needs the coin given to Mara
+
+| Item requirements on a scene
+| The great hall needs the lamp
+
+| Item requirements on a choice
+| The rune door needs the brass key; the rescue signal needs the lamp
+
+| Scene-targeted action
+| Brass key unlocks the rune door
+
+| Self-targeted actions
+| Light the lamp, read the notice, drink a bottle
+
+| Type-targeted actions
+| Strike the hound, smash the crate
+
+| Timer that redirects
+| The tower
+
+| Timer that restarts the scene
+| The rune door
+
+| Game time limit
+| One hour for the whole game
+
+| Several endings
+| Two completed, two dead ends that rewind
+
+| Decoys
+| Iron key and the rusty spoon
+|===
+
+== Walkthrough
+
+WARNING: Spoilers.
+
+. Create a character. At the gate Mara greets the player and the lamp is on the ground.
+. Go to the stable. Take the bronze coin and the short sword. Optionally smash the crate with the sword. Try giving the coin to Joss: he refuses it. Go back to the gate.
+. Take the storm lamp and light it. Give the bronze coin to Mara. The gate opens.
+. In the courtyard the trap hits once. Go into the garden and take the brass key. The bottles are optional: the bitter root is harmless, and the viper venom hurts.
+. Return to the courtyard and enter the great hall. The hound snarls and bites. Strike it twice with the sword and it breaks.
+
+Then pick an ending:
+
+* *Escape*: climb the tower stairs and choose "Signal the rescue boat" before the 30 seconds run out.
+* *Vault*: use the brass key, or try the rune door, and press the runes before 20 seconds pass. If time runs out the scene just starts over.
+
+== Tests
+
+`tests/TextAdventure/GameTest.php` plays this game with scripted input: the game loads without warnings, both endings can be reached, the rune timer restarts the scene, and the bitter root is resisted while the viper venom is not.
+
+:leveloffset: 1
 
 :leveloffset!:
 

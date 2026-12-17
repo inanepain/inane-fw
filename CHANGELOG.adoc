@@ -76,3 +76,20 @@ More of a wish or brain fart list than an actual TODO list. Either way it is a p
 * initial release
 
 :leveloffset!:
+:leveloffset: +1
+
+= 0.2.0 (2026 Dec 16)
+:revnumber: 0.2.0
+:revdate: 2026-12-16
+
+* add TextAdventure: a text adventure engine driven by a JSON game file
+** `adventure:play` and `adventure:validate` commands
+** types, items, actions, responses, requirements and character creation
+** scene and game time limits with a live countdown
+** save and resume
+** colour output
+** give items away, with responses that accept or refuse, and `givenTo` requirements
+** Profile and Game submenus; the profile shows inventory and character stats
+** configurable stats: fixed stats gate actions, regenerative stats are worn down and recover over play time
+
+:leveloffset!:
