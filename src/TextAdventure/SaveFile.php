@@ -114,7 +114,15 @@ final readonly class SaveFile {
                 }
             }
 
-            if ($state->walk['steps'] < 1 || $state->walk['step'] < 0 || $state->walk['step'] > $state->walk['steps']) {
+            if ($state->walk['before'] !== null && !isset($game->scenes[$state->walk['before']])) {
+                throw new SaveException("Save file refers to unknown walk scene '{$state->walk['before']}'.");
+            }
+
+            if ($state->scene !== $state->walk['via']) {
+                throw new SaveException('Save file has a walk that is not in its wallpaper scene.');
+            }
+
+            if ($state->walk['steps'] < 1 || $state->walk['step'] < 0 || $state->walk['step'] >= $state->walk['steps']) {
                 throw new SaveException('Save file has an impossible walk position.');
             }
         }

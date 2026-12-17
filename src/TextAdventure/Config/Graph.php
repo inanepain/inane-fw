@@ -22,7 +22,7 @@ use Knot\TextAdventure\Ending;
 use Knot\TextAdventure\Model\Scene;
 
 final readonly class Graph {
-    /** @var array<string, list<string>> Destinations reached by walking through each wallpaper scene. */
+    /** @var array<string, list<string>> Origins and destinations a player in each wallpaper scene can reach. */
     private array $walkways;
 
     /**
@@ -31,10 +31,11 @@ final readonly class Graph {
     public function __construct(private array $scenes) {
         $walkways = [];
 
-        foreach ($scenes as $scene) {
+        foreach ($scenes as $id => $scene) {
             foreach ($scene->links as $link) {
                 if ($link->transition !== null) {
                     $walkways[$link->transition->scene][] = $link->scene;
+                    $walkways[$link->transition->scene][] = $id;
                 }
             }
         }
@@ -61,7 +62,7 @@ final readonly class Graph {
             }
 
             $seen[$id] = true;
-            array_push($queue, ...$this->edges($id));
+            array_push($queue, ...$this->edges($id, true));
         }
 
         return array_keys($seen);
@@ -86,7 +87,7 @@ final readonly class Graph {
             $changed = false;
 
             foreach ($this->scenes as $id => $scene) {
-                if (!isset($good[$id]) && array_any($this->edges((string)$id), static fn (string $to): bool => isset($good[$to]))) {
+                if (!isset($good[$id]) && array_any($this->edges((string)$id, false), static fn (string $to): bool => isset($good[$to]))) {
                     $good[$id] = true;
                     $changed   = true;
                 }
@@ -97,11 +98,17 @@ final readonly class Graph {
     }
 
     /**
-     * Scene ids a scene can lead to: choices, walks, time-out redirect and rewind.
+     * Scene ids a scene can lead to: choices, time-out redirect and rewind.
+     *
+     * Reachability enters wallpaper scenes from the exit that walks them. Completion looks at the walk from inside
+     * the wallpaper scene instead, so exits that share one do not lend each other their destinations.
+     *
+     * @param string $id        Scene id.
+     * @param bool   $reachable Edges for reachability rather than completion.
      *
      * @return list<string>
      */
-    private function edges(string $id): array {
+    private function edges(string $id, bool $reachable): array {
         $scene = $this->scenes[$id];
         $edges = [];
 
@@ -109,7 +116,7 @@ final readonly class Graph {
             $edges[] = $link->scene;
 
             // The wallpaper scene is on the way to the destination.
-            if ($link->transition !== null) {
+            if ($reachable && $link->transition !== null) {
                 $edges[] = $link->transition->scene;
             }
         }
@@ -122,6 +129,6 @@ final readonly class Graph {
             $edges[] = $scene->rewind;
         }
 
-        return [...$edges, ...($this->walkways[$id] ?? [])];
+        return $reachable ? $edges : [...$edges, ...($this->walkways[$id] ?? [])];
     }
 }

@@ -177,6 +177,9 @@ final class Engine {
 
                     $this->state->scene = $scene->redirect ?? $scene->id;
                     $this->describe     = true;
+
+                    // A walk goes on after a restart: hazards on the wallpaper scene act once, when it starts.
+                    $this->skipEntry = $this->state->walk !== null;
                     continue;
                 }
             }
@@ -727,6 +730,7 @@ final class Engine {
 
         $this->state->walk = [
             'origin'      => $origin->id,
+            'before'      => $this->state->previous,
             'destination' => $link->scene,
             'via'         => $transition->scene,
             'step'        => 0,
@@ -779,8 +783,9 @@ final class Engine {
 
         $this->say('You turn back.');
 
-        $this->state->scene = $walk['origin'];
-        $this->state->walk  = null;
+        $this->state->scene    = $walk['origin'];
+        $this->state->previous = $walk['before'];
+        $this->state->walk     = null;
         $this->describe     = true;
     }
 

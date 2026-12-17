@@ -42,7 +42,7 @@ final class State {
     /** @var array<string, array<string, array{value: int, at: float}>> Worn-down stats by owner (`@character` or item id). */
     public array $stats = [];
 
-    /** @var null|array{origin: string, destination: string, via: string, step: int, steps: int, label: string} Walk in progress. */
+    /** @var null|array{origin: string, before: null|string, destination: string, via: string, step: int, steps: int, label: string} Walk in progress. */
     public ?array $walk = null;
 
     /** @var list<string> Item ids that have been broken. */
@@ -140,6 +140,7 @@ final class State {
         $walk        = is_array($data['walk'] ?? null) ? $data['walk'] : null;
         $state->walk = $walk === null ? null : [
             'origin'      => (string)($walk['origin'] ?? ''),
+            'before'      => isset($walk['before']) ? (string)$walk['before'] : null,
             'destination' => (string)($walk['destination'] ?? ''),
             'via'         => (string)($walk['via'] ?? ''),
             'step'        => (int)($walk['step'] ?? 0),

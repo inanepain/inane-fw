@@ -649,7 +649,7 @@ final class GameTest extends TestCase {
         $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
 
         $walk = $save->read($game)->walk;
-        $this->assertSame(['origin' => 'crossroads', 'destination' => 'mine', 'via' => 'tunnel', 'step' => 2, 'steps' => 6, 'label' => 'Go north through the long tunnel'], $walk);
+        $this->assertSame(['origin' => 'crossroads', 'before' => null, 'destination' => 'mine', 'via' => 'tunnel', 'step' => 2, 'steps' => 6, 'label' => 'Go north through the long tunnel'], $walk);
 
         // Resuming picks up on step 3 without the rockfall happening again; four more steps arrive.
         $second = new ScriptedIo([0, 0, 0, 0], []);
@@ -695,6 +695,48 @@ final class GameTest extends TestCase {
         $this->assertSame(2, substr_count($io->text, "\nCrossroads\n"));
         $this->assertStringContainsString('Life: 8/8', $io->text);
         $this->assertStringNotContainsString('It is 6 steps to the end.' . "\nYou see", $io->text);
+    }
+
+    public function testSavedWalkMustBeInsideItsWallpaperScene(): void {
+        $game = new GameLoader()->load(self::WALK);
+        $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        $first = new ScriptedIo([0, 0, 0, 4, 0, 1], ['Ann']);
+        new Engine($game, $first, $first, save: $save)->run();
+
+        $data = json_decode((string)file_get_contents($save->path), true);
+        $bad = $data;
+        $bad['state']['walk']['step'] = 6;
+
+        file_put_contents($save->path, json_encode($bad));
+
+        $this->expectException(\Knot\TextAdventure\Exception\SaveException::class);
+
+        try {
+            $save->read($game);
+        } finally {
+            unlink($save->path);
+            rmdir(dirname($save->path));
+        }
+    }
+
+    public function testSharedWallpaperDoesNotLendDestinationsAndCanTurnBack(): void {
+        $scene = static fn (string $id, array $links = [], ?Ending $ending = null): \Knot\TextAdventure\Model\Scene => new \Knot\TextAdventure\Model\Scene($id, $id, '', '', $links, $ending);
+        $walk  = static fn (string $to): \Knot\TextAdventure\Model\Link => new \Knot\TextAdventure\Model\Link($to, $to, [], new \Knot\TextAdventure\Model\Transition('w', 2));
+        $plain = static fn (string $to): \Knot\TextAdventure\Model\Link => new \Knot\TextAdventure\Model\Link($to, $to);
+
+        $graph = new \Knot\TextAdventure\Config\Graph([
+            's' => $scene('s', [$walk('x'), $plain('c')]),
+            'b' => $scene('b', [$walk('c')]),
+            'a' => $scene('a', [$walk('x')]),
+            'w' => $scene('w'),
+            'x' => $scene('x', [], Ending::Dead),
+            'c' => $scene('c', [], Ending::Complete),
+        ]);
+
+        $good = $graph->canComplete();
+        $this->assertContains('w', $good);
+        $this->assertNotContains('a', $good);
     }
 
     public function testWalkExampleHasNoWarningsAndBadTransitionsAreRejected(): void {
