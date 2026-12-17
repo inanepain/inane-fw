@@ -6,6 +6,7 @@
  * Inane Framework
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  *
  */
 
@@ -96,7 +95,7 @@ class HashCommands {
      */
     #[Command('hash:list', 'Lists all available hash algorithms.')]
     public function listHashesCommand(): int {
-        $types = HashUtility::listAlgorythems();
+        $types = HashUtility::listAlgorithms();
 
         foreach($types as $type) Cli::line($type);
 

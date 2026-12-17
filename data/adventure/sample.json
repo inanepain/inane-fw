@@ -1,0 +1,43 @@
+{
+    "game": {
+        "name": "The Cellar",
+        "description": "A short escape from a damp cellar.",
+        "version": "1.0.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "You wake up cold and confused.",
+        "start": "cellar",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "Thanks for playing!"
+    },
+    "scenes": {
+        "cellar": {
+            "name": "Cellar",
+            "description": "Where it starts.",
+            "script": "You are in a damp cellar. A staircase leads up and a dark tunnel leads on.",
+            "outputs": [
+                {
+                    "scene": "stairs",
+                    "label": "Climb the stairs"
+                },
+                {
+                    "scene": "tunnel",
+                    "label": "Enter the tunnel"
+                }
+            ]
+        },
+        "stairs": {
+            "name": "Stairs",
+            "description": "The way out.",
+            "script": "You climb into daylight. You are free.",
+            "ending": "complete"
+        },
+        "tunnel": {
+            "name": "Tunnel",
+            "description": "A bad idea.",
+            "script": "The floor gives way beneath you.",
+            "ending": "dead",
+            "rewind": "cellar"
+        }
+    }
+}

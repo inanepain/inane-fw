@@ -6,6 +6,7 @@
  * Inane Datetime Library
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license UNLICENSE
  * @license https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types=1);
@@ -29,7 +28,7 @@ use Inane\Datetime\Timestamp;
 
 /**
  * Seconds
- * 
+ *
  * @version 0.1.0
  */
 class Seconds extends AbstractUnit {

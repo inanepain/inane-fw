@@ -6,6 +6,7 @@
  * Inane Framework
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  *
  */
 
@@ -57,15 +56,16 @@ require_once $autoload;
 Dumper::$additionalTypes[] = Type::Todo;
 
 (static function(OptionsInterface $config): bool {
-    // BUG: bug
+    // FIX: example fix
+    // FIXME: example fixme
+    // BUG: example bug
     // DEBUG: example debug
-    // FIX: boo
-    // FIXME: boo
-    // HACK: hack
-    // NOTE: boo
-    // TODO: PhpRenderer example
-    // [ ]: boo
-    // [x]: boo
+    // [ ]: example checkbox unticked
+    // [x]: example checkbox ticked
+    // TODO: example todo
+    // HACK: example hack
+    // CHECK: example check
+    // NOTE: example note
 
     // Initialise and start the server
     $wsServer = Rebecca::init($config);
@@ -80,8 +80,8 @@ Dumper::$additionalTypes[] = Type::Todo;
     // Start the server
     $wsServer->start();
 
-    \Inane\Dumper\Dumper::$enabled = true;
-    \Inane\Dumper\Dumper::$bufferOutput = false;
+    Dumper::$enabled = true;
+    Dumper::$bufferOutput = false;
     //    dd($config);
     //    Rebecca::init($config)->run();
 

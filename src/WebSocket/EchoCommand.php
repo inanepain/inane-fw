@@ -1,24 +1,24 @@
 <?php
+
+declare(strict_types=1);
+
 /*
+ * Inane: Rebecca
  *
- *  Inane: PROJECT
+ * Rebecca WebSocket server.
  *
- *  PROJECT_DESCRIPTION
+ * $Id$
  *
- *  $Id$
- *  $Date$
+ * $Date$
  *
- *  PHP version 8.5
+ * PHP version 8.5
  *
- *  @author   Philip Michael Raab <philip@cathedral.co.za>
- *  @package  inanepain\PROJECT
- *  @category PROJECT
+ * @author   Philip Michael Raab <philip@cathedral.co.za>
+ * @package  inanepain\rebecca
+ * @category rebecca
  *
- *  @license  UNLICENSE
- *  @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- *  _version_ $version
- *
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
  */
 
 namespace Knot\WebSocket;

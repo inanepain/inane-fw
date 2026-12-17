@@ -6,19 +6,17 @@
  * Inane Framework
  *
  * $Id$
+ *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author   Philip Michael Raab <philip@cathedral.co.za>
- * @package  inanepain\PROJECT
- * @category PROJECT
+ * @package  knox\db
+ * @category db
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
- *
  */
 
 declare(strict_types = 1);
@@ -192,9 +190,9 @@ class Fortune extends AbstractEntity {
             return '';
         }, $lines);
 
-        // Rough rhyme check: last 3 letters
-        $rhyme = function($a, $b) use ($rhymeCheck) {
-            return soundex(substr($a, -1 * $rhymeCheck)) == soundex(substr($b, -1 * $rhymeCheck));
+        // Rough rhyme check the last 3 letters
+        $rhyme = static function($a, $b) use ($rhymeCheck) {
+            return soundex(substr($a, -1 * $rhymeCheck)) === soundex(substr($b, -1 * $rhymeCheck));
         };
 
         // Check rhyme scheme AABBA
@@ -217,13 +215,13 @@ class Fortune extends AbstractEntity {
         }
 
         // Approximate syllables by vowel groups
-        $syllableCount = array_map(function($line) {
+        $syllableCount = array_map(static function($line) {
             return preg_match_all('/[aeiouy]+/i', trim($line));
         }, $lines);
 
         // Check relative length: 1,2,5 longer than 3,4
         $longOk = ($syllableCount[0] >= 7 && $syllableCount[1] >= 7 && $syllableCount[4] >= 7);
-        $shortOk = ($syllableCount[2] <= 7 && $syllableCount[3] <= 7) || ($syllableCount[3] == $syllableCount[2]);
+        $shortOk = ($syllableCount[2] <= 7 && $syllableCount[3] <= 7) || ($syllableCount[3] === $syllableCount[2]);
 
         if (!$longOk) {
             $message = '❌ Lines 1, 2, and 5 should be longer (7+ syllables)';

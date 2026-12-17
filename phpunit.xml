@@ -33,10 +33,12 @@
             <directory suffix="Test.php">lib/inanepain/file/tests</directory>
             <directory suffix="Test.php">lib/inanepain/id-forge/tests</directory>
             <directory suffix="Test.php">lib/inanepain/log/tests</directory>
+            <directory suffix="Test.php">lib/inanepain/mvc/tests</directory>
             <directory suffix="Test.php">lib/inanepain/quickrank/tests</directory>
             <directory suffix="Test.php">lib/inanepain/routing/tests</directory>
             <directory suffix="Test.php">lib/inanepain/servicemanager/tests</directory>
             <directory suffix="Test.php">lib/inanepain/session/tests</directory>
+            <directory suffix="Test.php">tests/TextAdventure</directory>
             <directory suffix="Test.php">lib/inanepain/stdlib/tests</directory>
             <directory suffix="Test.php">lib/inanepain/view/tests</directory>
         </testsuite>
@@ -58,6 +60,7 @@
             <directory suffix=".php">lib/inanepain/file/src</directory>
             <directory suffix=".php">lib/inanepain/id-forge/src</directory>
             <directory suffix=".php">lib/inanepain/log/src</directory>
+            <directory suffix=".php">lib/inanepain/mvc/src</directory>
             <directory suffix=".php">lib/inanepain/quickrank/src</directory>
             <directory suffix=".php">lib/inanepain/routing/src</directory>
             <directory suffix=".php">lib/inanepain/servicemanager/src</directory>

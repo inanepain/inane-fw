@@ -1,0 +1,308 @@
+{
+    "game": {
+        "name": "Midnight at Harrow Manor",
+        "description": "Find a way out of a haunted manor before the clock strikes one.",
+        "version": "1.0.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "The door slams shut behind you. The manor clock begins to chime midnight.",
+        "start": "hall",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "You escaped Harrow Manor. Thanks for playing!"
+    },
+    "character": {
+        "type": "adventurer",
+        "create": true,
+        "fields": [
+            "name",
+            "trait"
+        ]
+    },
+    "types": {
+        "adventurer": {
+            "name": "Adventurer",
+            "description": "The player character.",
+            "properties": {
+                "name": {
+                    "description": "What others call you.",
+                    "accepted": "string",
+                    "validation": "/^[A-Za-z ]{2,20}$/"
+                },
+                "trait": {
+                    "description": "Your best quality.",
+                    "accepted": [
+                        "brave",
+                        "clever",
+                        "quick"
+                    ]
+                }
+            },
+            "actions": {},
+            "responses": {}
+        },
+        "key": {
+            "name": "Key",
+            "description": "Opens a lock.",
+            "properties": {
+                "material": {
+                    "description": "What the key is made of.",
+                    "accepted": [
+                        "iron",
+                        "brass",
+                        "silver"
+                    ]
+                }
+            },
+            "actions": {},
+            "responses": {}
+        },
+        "potion": {
+            "name": "Potion",
+            "description": "A bottle of something questionable.",
+            "properties": {
+                "effect": {
+                    "description": "What drinking it does.",
+                    "accepted": "string"
+                }
+            },
+            "actions": {
+                "drink": {
+                    "script": "{{self}} drinks {{this}} and feels {{this.effect}}.",
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "scene",
+                        "ref": "poisoned"
+                    }
+                }
+            },
+            "responses": {}
+        }
+    },
+    "items": {
+        "brass-key": {
+            "type": "key",
+            "name": "brass key",
+            "material": "brass",
+            "actions": {
+                "unlock": {
+                    "script": "{{self}} turns {{this}} and the way to {{target}} swings open.",
+                    "limits": {
+                        "counter": 1
+                    },
+                    "target": {
+                        "kind": "scene",
+                        "ref": "cellar"
+                    }
+                }
+            }
+        },
+        "rusty-key": {
+            "type": "key",
+            "name": "rusty key",
+            "material": "iron"
+        },
+        "old-key": {
+            "type": "key",
+            "name": "old key",
+            "material": "iron"
+        },
+        "green-potion": {
+            "type": "potion",
+            "name": "green potion",
+            "effect": "very ill"
+        }
+    },
+    "scenes": {
+        "hall": {
+            "name": "Entrance hall",
+            "description": "Where the game begins.",
+            "script": "A cold hall, lit by one guttering candle. Doors lead to a library, a kitchen and a garden. A cellar door is bolted in the corner.",
+            "outputs": [
+                {
+                    "scene": "library",
+                    "label": "Go into the library"
+                },
+                {
+                    "scene": "kitchen",
+                    "label": "Go into the kitchen"
+                },
+                {
+                    "scene": "garden",
+                    "label": "Step out into the garden"
+                },
+                {
+                    "scene": "cellar-door",
+                    "label": "Try the cellar door"
+                }
+            ]
+        },
+        "library": {
+            "name": "Library",
+            "description": "Books, dust and a hidden key.",
+            "script": "Shelves reach the ceiling. Behind a loose book you find a heavy brass key.",
+            "items": [
+                "brass-key"
+            ],
+            "outputs": [
+                {
+                    "scene": "study",
+                    "label": "Climb the spiral stair to the study"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Return to the hall"
+                }
+            ]
+        },
+        "study": {
+            "name": "Study",
+            "description": "A trap for the greedy.",
+            "script": "A desk holds a glittering jewelled box. Under your feet the floorboards creak.",
+            "outputs": [
+                {
+                    "scene": "study-fall",
+                    "label": "Grab the jewelled box"
+                },
+                {
+                    "scene": "library",
+                    "label": "Go back down"
+                }
+            ]
+        },
+        "study-fall": {
+            "name": "Rotten floor",
+            "description": "Death by greed.",
+            "script": "The boards snap. You fall a long way down.",
+            "ending": "dead",
+            "rewind": "library"
+        },
+        "kitchen": {
+            "name": "Kitchen",
+            "description": "Decoy keys and a poisonous drink.",
+            "script": "Copper pots hang from hooks. A drawer of rusty keys sits open, and a green bottle stands on the table.",
+            "items": [
+                "rusty-key",
+                "old-key",
+                "green-potion"
+            ],
+            "outputs": [
+                {
+                    "scene": "poisoned",
+                    "label": "Drink the green potion"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Return to the hall"
+                }
+            ]
+        },
+        "poisoned": {
+            "name": "Poisoned",
+            "description": "Death by curiosity.",
+            "script": "The potion burns. Your vision narrows to a point and then to nothing.",
+            "ending": "dead",
+            "rewind": "kitchen"
+        },
+        "garden": {
+            "name": "Garden",
+            "description": "A timed puzzle.",
+            "script": "Fog fills the garden. A stone angel's eyes follow you. Behind it a gate glints, but the angel is moving closer.",
+            "limits": {
+                "time": {
+                    "seconds": 30,
+                    "redirect": "angel"
+                }
+            },
+            "outputs": [
+                {
+                    "scene": "gate",
+                    "label": "Run for the gate"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Retreat to the hall"
+                }
+            ]
+        },
+        "angel": {
+            "name": "The angel",
+            "description": "Death by dithering.",
+            "script": "You hesitated. Stone fingers close around your throat.",
+            "ending": "dead",
+            "rewind": "hall"
+        },
+        "gate": {
+            "name": "Garden gate",
+            "description": "Locked without the right key.",
+            "script": "The gate is chained shut. The chain's lock needs a key you do not have.",
+            "limits": {
+                "requires": [
+                    {
+                        "item": "brass-key",
+                        "success": "The brass key fits the lock and the chain falls away.",
+                        "failure": "None of your keys fit this lock."
+                    }
+                ]
+            },
+            "outputs": [
+                {
+                    "scene": "escape",
+                    "label": "Slip through the gate"
+                },
+                {
+                    "scene": "garden",
+                    "label": "Back to the garden"
+                }
+            ]
+        },
+        "cellar-door": {
+            "name": "Cellar door",
+            "description": "Locked without the brass key.",
+            "script": "The bolt is stiff and the lock is old. Something scratches on the other side.",
+            "limits": {
+                "requires": [
+                    {
+                        "item": "brass-key",
+                        "success": "The brass key turns with a heavy clunk.",
+                        "failure": "The lock does not budge. You need the right key."
+                    }
+                ]
+            },
+            "outputs": [
+                {
+                    "scene": "cellar",
+                    "label": "Descend into the cellar"
+                },
+                {
+                    "scene": "hall",
+                    "label": "Step back"
+                }
+            ]
+        },
+        "cellar": {
+            "name": "Cellar",
+            "description": "The secret ending.",
+            "script": "Behind a crumbling wall you find the manor's hidden vault, full of gold. A tunnel beyond leads to the road.",
+            "outputs": [
+                {
+                    "scene": "vault-end",
+                    "label": "Fill your pockets and take the tunnel"
+                }
+            ]
+        },
+        "escape": {
+            "name": "Escape",
+            "description": "The plain ending.",
+            "script": "The gate swings open. You stumble onto the road as the clock strikes one behind you.",
+            "ending": "complete"
+        },
+        "vault-end": {
+            "name": "Rich escape",
+            "description": "The best ending.",
+            "script": "The tunnel opens beyond the walls. You walk away with the manor's fortune.",
+            "ending": "complete"
+        }
+    }
+}

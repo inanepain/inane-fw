@@ -21,6 +21,14 @@
         </node>
       </scope>
     </mapping>
+    <mapping uuid="6ea8e1fa-196d-47b9-af0c-00e72daf404c" name="Workspace Mapping">
+      <data-sources db="e0ca1850-2098-4125-9db3-50fea972a41a" ddl="1a70c03b-62ae-4a2b-be21-9ed040df20c9" />
+      <scope>
+        <node kind="database" qname="inane-fw">
+          <node kind="schema" qname="main" />
+        </node>
+      </scope>
+    </mapping>
   </component>
   <component name="SqlDataSourceStorage">
     <option name="dataSources">
@@ -35,6 +43,7 @@
             </array>
           </option>
           <option name="remarks" value="Inane framework (DDL)" />
+          <option name="group" value="inane-fw" />
           <option name="outPath" value="$PROJECT_DIR$/source/database/inane-fw" />
           <option name="outLayout" value="File per object by schema.groovy" />
         </State>
@@ -48,11 +57,37 @@
               <option value="file://$PROJECT_DIR$/lib/inanepain/db/tests/ddl" />
             </array>
           </option>
+          <option name="group" value="test" />
           <option name="outPath" value="$PROJECT_DIR$/lib/inanepain/db/tests/ddl" />
           <option name="outLayout" value="File per object by schema.groovy" />
           <option name="scopes">
             <map>
               <entry key="$PROJECT_DIR$/lib/inanepain/db/tests/ddl/main" value="main" />
+            </map>
+          </option>
+        </State>
+        <State>
+          <option name="id" value="1a70c03b-62ae-4a2b-be21-9ed040df20c9" />
+          <option name="name" value="Workspace (DDL)" />
+          <option name="dbmsName" value="SQLITE" />
+          <option name="urls">
+            <array>
+              <option value="file://$PROJECT_DIR$/source/database/inane-fw" />
+            </array>
+          </option>
+          <option name="remarks" value="inane-fw-db-workspace" />
+          <option name="group" value="Workspace" />
+          <option name="outPath" value="$PROJECT_DIR$/source/database" />
+          <option name="codeStyleName" value="Peep" />
+          <option name="outLayout" value="File per object by schema and database.groovy" />
+          <option name="scriptOptions">
+            <map>
+              <entry key="UseCompactDef" value="1" />
+            </map>
+          </option>
+          <option name="scopes">
+            <map>
+              <entry key="$PROJECT_DIR$/source/database/inane-fw/main" value="main" />
             </map>
           </option>
         </State>

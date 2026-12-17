@@ -6,6 +6,7 @@
  * Inane Library
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types = 1);
@@ -63,6 +62,15 @@ final class SiteView {
      */
     public function __construct(private ViewManager $manager, private string $layout) {
 
+    }
+
+    /**
+     * Nested model renderer.
+     *
+     * @return ViewManager
+     */
+    public function viewManager(): ViewManager {
+        return $this->manager;
     }
 
     /**

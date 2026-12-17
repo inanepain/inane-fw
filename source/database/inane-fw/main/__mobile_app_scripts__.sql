@@ -1,9 +1,8 @@
 CREATE TABLE __mobile_app_scripts__ (
-	ID                     TEXT
+	ID                     VARCHAR
 		PRIMARY KEY,
-	SCRIPT                 TEXT,
-	LAST_CHANGE            REAL,
-	PIN                    BOOLEAN,
-	CONDITIONAL_FORMATTING TEXT,
-	NAME                   TEXT);
-
+	SCRIPT                 VARCHAR,
+	LAST_CHANGE            DOUBLE,
+	PIN                    BIGINT,
+	CONDITIONAL_FORMATTING VARCHAR,
+	NAME                   VARCHAR);

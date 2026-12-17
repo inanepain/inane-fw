@@ -4282,7 +4282,6 @@ class Parser {
     let lensub = array.length; // = len(sub)
     let lenout = 0; // = len(out)
     // Round 1: Factor out common literal prefixes.
-    // Note: (str, strlen) and (istr, istrlen) are like Go slices
     // onto a prefix of some Regexp's runes array (hence offset=0).
     let str = null;
     let strlen = 0;

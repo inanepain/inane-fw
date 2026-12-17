@@ -6,6 +6,7 @@
  * Rough environment for testing, developing and playing around with PHP odds and ends.
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.4
@@ -16,8 +17,6 @@
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types = 1);
@@ -26,6 +25,7 @@ namespace Knot\Web;
 
 use Inane\Http\{
     Response};
+use Inane\Mvc\AbstractController;
 use Inane\QR\QRObject;
 use Inane\Routing\Route;
 use Inane\Session\SessionManager;
@@ -33,7 +33,6 @@ use Inane\Stdlib\Exception\RuntimeException;
 use Inane\Stdlib\Json;
 use Inane\View\Model\HtmlModel;
 use Inane\View\Model\JsonModel;
-use Knot\Application\AbstractController;
 use Knot\Db\Entity\User;
 use Knot\Db\Table\UsersTable;
 use Knot\Session\UserSession;

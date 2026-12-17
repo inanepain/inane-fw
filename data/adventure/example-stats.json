@@ -1,0 +1,157 @@
+{
+    "game": {
+        "name": "The Alchemist's Cellar",
+        "description": "Poke around a cellar full of dangers and find your way back up the ladder alive.",
+        "version": "1.0.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "You lower yourself into the alchemist's cellar, {{self}}. Your life is {{self.life}}.",
+        "start": "lab",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "{{self}} climbed out with {{self.life}} life left. Thanks for playing!"
+    },
+    "stats": {
+        "life": {
+            "name": "Life",
+            "kind": "regenerative",
+            "regen": "1/5"
+        },
+        "poison": {
+            "name": "Poison resistance",
+            "kind": "fixed"
+        }
+    },
+    "character": {
+        "type": "explorer",
+        "create": true,
+        "fields": ["name"]
+    },
+    "types": {
+        "explorer": {
+            "name": "Explorer",
+            "description": "The player character.",
+            "properties": {
+                "name": {
+                    "description": "What others call you.",
+                    "accepted": "string",
+                    "validation": "/^[A-Za-z][A-Za-z ]{1,19}$/"
+                }
+            },
+            "stats": { "life": 10, "poison": 4 },
+            "actions": {},
+            "responses": {}
+        },
+        "knife": {
+            "name": "Knife",
+            "description": "Sharp.",
+            "properties": {},
+            "actions": {
+                "stab": {
+                    "script": "{{self}} stabs {{target}} with {{this}}.",
+                    "target": { "kind": "type", "ref": "thing" },
+                    "stats": { "life": "1/3" }
+                }
+            },
+            "responses": {}
+        },
+        "thing": {
+            "name": "Thing",
+            "description": "Something in the cellar.",
+            "portable": false,
+            "properties": {},
+            "actions": {},
+            "responses": {}
+        },
+        "poison": {
+            "name": "Poison",
+            "description": "A bottle of something nasty.",
+            "properties": {},
+            "actions": {
+                "drink": {
+                    "script": "{{self}} swallows {{this}}.",
+                    "resisted": "It tastes foul, but {{self}} has built up a resistance.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" },
+                    "stats": { "poison": 2, "life": "1/2" }
+                }
+            },
+            "responses": {}
+        },
+        "trap": {
+            "name": "Trap",
+            "description": "It bites.",
+            "portable": false,
+            "properties": {},
+            "actions": {
+                "snap": {
+                    "script": "A hidden dart hisses out of the wall and hits {{self}}.",
+                    "target": { "kind": "type", "ref": "explorer" },
+                    "stats": { "life": "3/5" }
+                }
+            },
+            "responses": {}
+        }
+    },
+    "items": {
+        "knife": {
+            "type": "knife",
+            "name": "kitchen knife"
+        },
+        "cup": {
+            "type": "thing",
+            "name": "clay cup"
+        },
+        "rat": {
+            "type": "thing",
+            "name": "fat rat",
+            "stats": { "life": 3 }
+        },
+        "green-tonic": {
+            "type": "poison",
+            "name": "green tonic"
+        },
+        "dragon-juice": {
+            "type": "poison",
+            "name": "dragon juice",
+            "actions": {
+                "drink": {
+                    "script": "{{self}} downs {{this}} and the cellar spins.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "self" },
+                    "stats": { "poison": 7, "life": "2/4" }
+                }
+            }
+        },
+        "dart-trap": {
+            "type": "trap",
+            "name": "dart trap"
+        }
+    },
+    "scenes": {
+        "lab": {
+            "name": "Laboratory",
+            "description": "Where the game begins.",
+            "script": "Shelves of jars crowd a low room. A ladder leads up, and a narrow door stands ajar.",
+            "items": ["knife", "cup", "rat", "green-tonic", "dragon-juice"],
+            "outputs": [
+                { "scene": "trap-room", "label": "Go through the narrow door" },
+                { "scene": "surface", "label": "Climb the ladder" }
+            ]
+        },
+        "trap-room": {
+            "name": "Narrow passage",
+            "description": "Wears down the player's life.",
+            "script": "The passage is barely wider than your shoulders.",
+            "items": ["dart-trap"],
+            "outputs": [
+                { "scene": "lab", "label": "Back to the laboratory" }
+            ]
+        },
+        "surface": {
+            "name": "Surface",
+            "description": "The way out.",
+            "script": "Fresh air at last.",
+            "ending": "complete"
+        }
+    }
+}

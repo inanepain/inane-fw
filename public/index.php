@@ -6,6 +6,7 @@
  * Inane Framework
  *
  * $Id$
+ *
  * $Date$
  *
  * PHP version 8.5
@@ -16,8 +17,6 @@
  *
  * @license  UNLICENSE
  * @license  https://unlicense.org/UNLICENSE UNLICENSE
- *
- * _version_ $version
  */
 
 declare(strict_types = 1);
@@ -26,6 +25,7 @@ use Inane\Cli\Cli;
 use Inane\Dumper\Dumper;
 use Inane\Dumper\Type;
 use Knot\Application\Console;
+use Knot\Application\Web;
 
 chdir(dirname(__DIR__));
 
@@ -86,12 +86,11 @@ if (APP_DEBUG || Cli::isCli()) {
     ];
 }
 
-//echo "Error reporting: $error_reporting" . PHP_EOL;
 error_reporting(E_ALL);
 ini_set('error_reporting', E_ALL);
 
 //ini_set('error_reporting', (string)$error_reporting);
-#endregion DEBUG HTACCESS FLAGS
+#endregion DEBUG HTACCESS FLAGS.
 
 $includes = [
     null, // 0
@@ -108,23 +107,26 @@ $includes = [
 $include = $includes[0];
 
 if ($include !== null) {
-    require_once "index-{$include}.php";
+    require_once "index-$include.php";
     exit;
 }
 
 $response = (static function(): bool|int {
-    // FIX: boo
-    // FIXME: boo
-    // BUG: bug
+    // FIX: example fix
+    // FIXME: example fixme
+    // BUG: example bug
     // DEBUG: example debug
-    // [ ]: something not done.
-    // [x]: this has been completed!
-    // TODO: PhpRenderer example
-    // HACK: fixed with spit and snot
-    // NOTE: boo
+    // [ ]: example checkbox unticked
+    // [x]: example checkbox ticked
+    // TODO: example todo
+    // HACK: example hack
+    // CHECK: example check
+    // NOTE: example note
 
     Dumper::$showRunkit7SupportMessage = false;
     Dumper::$additionalTypes[] = Type::Todo;
+    Dumper::setExceptionHandler();
+
     if (Cli::isCli()) {
         return Console::app()
             ->run();
@@ -134,7 +136,7 @@ $response = (static function(): bool|int {
     $file = realpath(__DIR__) . $_SERVER['REQUEST_URI'];
     if (is_file($file)) return false;
 
-    \Knot\Application\Web::instance()->run();
+    Web::instance()->run();
     return 0;
 })();
 
