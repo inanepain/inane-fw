@@ -22,6 +22,7 @@ use Closure;
 use Knot\TextAdventure\Exception\SaveException;
 use Knot\TextAdventure\Model\Action;
 use Knot\TextAdventure\Model\Game;
+use Knot\TextAdventure\Model\Link;
 use Knot\TextAdventure\Model\Property;
 use Knot\TextAdventure\Model\Requirement;
 use Knot\TextAdventure\Model\Response;
@@ -124,7 +125,7 @@ final class Engine {
                 return Ending::Complete;
             }
 
-            if ($scene->ending === Ending::Dead || $scene->links === []) {
+            if ($scene->ending === Ending::Dead || ($scene->links === [] && $this->state->walk === null)) {
                 if ($this->fail($scene)) {
                     return Ending::Dead;
                 }
@@ -170,7 +171,8 @@ final class Engine {
 
                     // Move on to the redirect scene, or start this one over.
                     if ($scene->redirect !== null) {
-                        $this->state->previous = $scene->id;
+                        $this->state->previous = $this->state->walk['origin'] ?? $scene->id;
+                        $this->state->walk     = null;
                     }
 
                     $this->state->scene = $scene->redirect ?? $scene->id;
@@ -195,6 +197,8 @@ final class Engine {
      * @return bool True when the game is over.
      */
     private function fail(Scene $scene, ?string $to = null): bool {
+        $this->state->walk = null;
+
         $this->say('');
         $this->say('You can not continue.', Tone::Danger);
 
@@ -273,6 +277,10 @@ final class Engine {
             $this->say("You have {$scene->timeSeconds} seconds to decide.", Tone::Notice);
         }
 
+        if (($walk = $this->state->walk) !== null) {
+            $this->say($walk['step'] === 0 ? "It is {$walk['steps']} steps to the end." : "You are on step {$walk['step']} of {$walk['steps']}.", Tone::Notice);
+        }
+
         if (!$this->skipEntry) {
             $this->autoActions($scene);
         }
@@ -325,11 +333,19 @@ final class Engine {
     private function menu(Scene $scene): array {
         $menu = [];
 
-        foreach ($scene->links as $link) {
+        $walk = $this->state->walk;
+
+        if ($walk !== null) {
+            // Walking: the only ways on are forwards or back.
+            $menu[] = ["{$walk['label']} (step " . ($walk['step'] + 1) . " of {$walk['steps']})", $this->takeStep(...)];
+            $menu[] = ['Turn back', $this->turnBack(...)];
+        }
+
+        foreach ($walk === null ? $scene->links : [] as $link) {
             $missing = array_values(array_filter($link->requires, fn (Requirement $r): bool => !$this->state->meets($r)));
 
             if ($missing === []) {
-                $menu[] = [$link->label, fn () => $this->go($link->scene)];
+                $menu[] = [$link->label, $link->transition === null ? fn () => $this->go($link->scene) : fn () => $this->startWalk($link, $scene)];
             } else {
                 $needs  = implode(', ', array_map($this->describeNeed(...), $missing));
                 $menu[] = ["{$link->label} [needs $needs]", fn () => $this->say("You need: $needs.", Tone::Notice)];
@@ -662,8 +678,24 @@ final class Engine {
      * @return bool Whether the player moved.
      */
     private function go(string $sceneId): bool {
-        $scene = $this->game->scenes[$sceneId];
+        if (!$this->entryCheck($this->game->scenes[$sceneId])) {
+            return false;
+        }
 
+        $this->state->previous = $this->state->scene;
+        $this->state->scene    = $sceneId;
+        $this->state->walk     = null;
+        $this->describe        = true;
+
+        return true;
+    }
+
+    /**
+     * Check a scene's item requirements, saying why entry is refused or what let the player in.
+     *
+     * @return bool Whether the player may enter.
+     */
+    private function entryCheck(Scene $scene): bool {
         foreach ($scene->requires as $requirement) {
             if (!$this->state->meets($requirement)) {
                 $this->say($this->failureMessage($requirement), Tone::Danger);
@@ -678,11 +710,78 @@ final class Engine {
             }
         }
 
-        $this->state->previous = $this->state->scene;
-        $this->state->scene    = $sceneId;
-        $this->describe        = true;
-
         return true;
+    }
+
+    /**
+     * Set off down a long way: through the wallpaper scene one step at a time to the destination.
+     *
+     * Both the wallpaper scene and the destination are checked now, so the player is never refused after walking.
+     */
+    private function startWalk(Link $link, Scene $origin): void {
+        $transition = $link->transition;
+
+        if ($transition === null || !$this->entryCheck($this->game->scenes[$transition->scene]) || !$this->entryCheck($this->game->scenes[$link->scene])) {
+            return;
+        }
+
+        $this->state->walk = [
+            'origin'      => $origin->id,
+            'destination' => $link->scene,
+            'via'         => $transition->scene,
+            'step'        => 0,
+            'steps'       => $transition->steps,
+            'label'       => $link->label,
+        ];
+
+        $this->state->previous = $origin->id;
+        $this->state->scene    = $transition->scene;
+        $this->describe        = true;
+    }
+
+    /**
+     * Take one step of a walk; the last step arrives at the destination.
+     *
+     * Every step passes through here, which is where per-step events would be rolled.
+     */
+    private function takeStep(): void {
+        $walk = $this->state->walk;
+
+        if ($walk === null) {
+            return;
+        }
+
+        $walk['step']++;
+        $this->state->walk = $walk;
+
+        $scene = $this->game->scenes[$walk['via']];
+        $this->say($this->render($scene->stepScripts[$walk['step'] - 1] ?? $scene->stepScript ?? 'You walk on ({{step}} of {{steps}}).'));
+
+        if ($walk['step'] < $walk['steps']) {
+            return;
+        }
+
+        $this->state->previous = $walk['origin'];
+        $this->state->scene    = $walk['destination'];
+        $this->state->walk     = null;
+        $this->describe        = true;
+    }
+
+    /**
+     * Give up a walk and go back to where it started.
+     */
+    private function turnBack(): void {
+        $walk = $this->state->walk;
+
+        if ($walk === null) {
+            return;
+        }
+
+        $this->say('You turn back.');
+
+        $this->state->scene = $walk['origin'];
+        $this->state->walk  = null;
+        $this->describe     = true;
     }
 
     /**
@@ -698,7 +797,14 @@ final class Engine {
      * @param null|array<string, mixed> $target  Entity for `target`.
      */
     private function render(string $text, ?array $subject = null, ?array $target = null): string {
-        return Script::render($text, $this->resolver->context($this->self(), $subject, $target));
+        $context = $this->resolver->context($this->self(), $subject, $target);
+
+        if (($walk = $this->state->walk) !== null) {
+            $context['step']  = ['name' => $walk['step']];
+            $context['steps'] = ['name' => $walk['steps']];
+        }
+
+        return Script::render($text, $context);
     }
 
     private function say(string $text, Tone $tone = Tone::Plain): void {

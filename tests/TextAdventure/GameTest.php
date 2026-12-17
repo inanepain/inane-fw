@@ -26,6 +26,7 @@ final class GameTest extends TestCase {
     private const string FERRY   = __DIR__ . '/../../data/adventure/example-ferry.json';
     private const string STATS   = __DIR__ . '/../../data/adventure/example-stats.json';
     private const string FULL    = __DIR__ . '/../../data/adventure/example-full.json';
+    private const string WALK    = __DIR__ . '/../../data/adventure/example-walk.json';
 
     /**
      * @param array<string, mixed> $patch Replacements applied to the sample config.
@@ -582,5 +583,138 @@ final class GameTest extends TestCase {
         $after = substr($io->text, (int)strpos($io->text, 'the world tilts'));
         $this->assertStringContainsString('downs viper venom', $io->text);
         $this->assertMatchesRegularExpression('/You lose [234] Life \(\d+ left\)\./', $after);
+    }
+
+    /**
+     * Play the walking example until the script runs out of picks or the game ends.
+     *
+     * @param list<int>    $picks  Menu choices.
+     * @param list<float>  $delays Seconds taken over each choice.
+     * @param array<mixed> $patch  Changes to the walking example.
+     */
+    private function playWalk(array $picks, array $delays = [], array $patch = []): ScriptedIo {
+        $game = new GameLoader()->load($patch === [] ? self::WALK : $this->variant($patch, self::WALK));
+        $io   = new ScriptedIo($picks, ['Ann'], $delays);
+
+        try {
+            new Engine($game, $io, $io, fn (): float => $io->now)->run();
+        } catch (\OutOfBoundsException) {
+            // The script ends where the picks do.
+        }
+
+        return $io;
+    }
+
+    public function testWalkTakesEveryStepBeforeArriving(): void {
+        // North through the long tunnel: six steps, then the mine.
+        $io = $this->playWalk([0, 0, 0, 0, 0, 0, 0]);
+
+        $this->assertStringContainsString('It is 6 steps to the end.', $io->text);
+        $this->assertStringContainsString('Water drips from the roof.', $io->text);
+        $this->assertStringContainsString('The walls close in and the air turns cold.', $io->text);
+        $this->assertStringContainsString('You keep going, step 6 of 6.', $io->text);
+        $this->assertSame(1, substr_count($io->text, "\nOld mine\n"));
+        $this->assertStringContainsString('Ann made it home', $io->text);
+
+        // The destination is not described until the last step.
+        $this->assertLessThan(strpos($io->text, "\nOld mine\n"), strpos($io->text, 'You keep going, step 6 of 6.'));
+    }
+
+    public function testSameWallpaperSceneIsReusedWithAnotherLength(): void {
+        // East through the same tunnel scene: two steps, then the cabin.
+        $io = $this->playWalk([2, 0, 0]);
+
+        $this->assertStringContainsString('It is 2 steps to the end.', $io->text);
+        $this->assertStringNotContainsString('step 3 of', $io->text);
+        $this->assertStringContainsString("\nCabin\n", $io->text);
+    }
+
+    public function testTurningBackReturnsToTheStartOfTheWalk(): void {
+        // Two steps up the tunnel, turn back, then the forest path (three steps) and the cabin track.
+        $io = $this->playWalk([0, 0, 0, 1, 1, 0, 0, 0, 0]);
+
+        $this->assertStringContainsString('You turn back.', $io->text);
+        $this->assertSame(2, substr_count($io->text, "\nCrossroads\n"));
+        $this->assertSame(0, substr_count($io->text, "\nOld mine\n"));
+        $this->assertStringContainsString('Branches creak overhead. (3 of 3)', $io->text);
+        $this->assertStringContainsString("\nCabin\n", $io->text);
+    }
+
+    public function testWalkIsSavedAndResumedMidWay(): void {
+        $game = new GameLoader()->load(self::WALK);
+        $save = new SaveFile(sys_get_temp_dir() . '/adv-' . bin2hex(random_bytes(4)) . '/save.json');
+
+        // North, two steps, then Game menu: save, quit.
+        $first = new ScriptedIo([0, 0, 0, 4, 0, 1], ['Ann']);
+        $this->assertNull(new Engine($game, $first, $first, save: $save)->run());
+
+        $walk = $save->read($game)->walk;
+        $this->assertSame(['origin' => 'crossroads', 'destination' => 'mine', 'via' => 'tunnel', 'step' => 2, 'steps' => 6, 'label' => 'Go north through the long tunnel'], $walk);
+
+        // Resuming picks up on step 3 without the rockfall happening again; four more steps arrive.
+        $second = new ScriptedIo([0, 0, 0, 0], []);
+        $this->assertSame(Ending::Complete, new Engine($game, $second, $second, save: $save)->run(true));
+
+        $this->assertStringContainsString('You are on step 2 of 6.', $second->text);
+        $this->assertStringNotContainsString('Grit and loose stones', $second->text);
+        $this->assertStringContainsString("\nOld mine\n", $second->text);
+
+        unlink($save->path);
+        rmdir(dirname($save->path));
+    }
+
+    public function testTimeoutRedirectEndsTheWalk(): void {
+        $patch = ['scenes' => ['tunnel' => ['limits' => ['time' => ['seconds' => 10, 'redirect' => 'mine']]]]];
+
+        // North, then far too long over the first step.
+        $io = $this->playWalk([0, 0], [0.0, 20.0], $patch);
+
+        $this->assertStringContainsString("Time's up!", $io->text);
+        $this->assertStringContainsString("\nOld mine\n", $io->text);
+        $this->assertStringNotContainsString('step 1 of 6.', $io->text);
+    }
+
+    public function testDestinationRequirementsAreCheckedBeforeWalking(): void {
+        $patch = ['scenes' => ['mine' => ['limits' => ['requires' => [['item' => 'rusty-pick', 'failure' => 'You would not get through the mine without a pick.']]]]]];
+
+        // North is refused up front; east (two steps) still works.
+        $io = $this->playWalk([0, 2, 0, 0], [], $patch);
+
+        $this->assertStringContainsString('You would not get through the mine without a pick.', $io->text);
+        $this->assertStringNotContainsString('It is 6 steps to the end.', $io->text);
+        $this->assertStringContainsString("\nCabin\n", $io->text);
+    }
+
+    public function testLosingLifeInTheTunnelReturnsToTheStartOfTheWalk(): void {
+        $patch = ['types' => ['trap' => ['actions' => ['rockfall' => ['stats' => ['life' => '8']]]]]];
+
+        // The rockfall on entering the tunnel kills; the player is back at the crossroads with full life.
+        $io = $this->playWalk([0, 3, 1], [], $patch);
+
+        $this->assertStringContainsString('Your Life has run out.', $io->text);
+        $this->assertSame(2, substr_count($io->text, "\nCrossroads\n"));
+        $this->assertStringContainsString('Life: 8/8', $io->text);
+        $this->assertStringNotContainsString('It is 6 steps to the end.' . "\nYou see", $io->text);
+    }
+
+    public function testWalkExampleHasNoWarningsAndBadTransitionsAreRejected(): void {
+        $loader = new GameLoader();
+        $loader->load(self::WALK);
+        $this->assertSame([], $loader->warnings);
+
+        $bad = static fn (array $transition): array => ['scenes' => ['crossroads' => ['outputs' => [0 => ['transition' => $transition]]]]];
+
+        foreach ([
+            [['scene' => 'nowhere'], "uses unknown scene 'nowhere'"],
+            [['scene' => 'mine'], 'which is an ending'],
+            [['steps' => 0], 'at least 1 step'],
+        ] as [$transition, $message]) {
+            try {
+                $loader->load($this->variant($bad($transition), self::WALK));
+                $this->fail("Transition should be rejected: $message");
+            } catch (ConfigException $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
     }
 }

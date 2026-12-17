@@ -25,7 +25,7 @@ use Knot\TextAdventure\StatKind;
 use Knot\TextAdventure\TargetKind;
 
 final class ContentCheck {
-    private const array SPECIAL = ['self', 'this', 'target'];
+    private const array SPECIAL = ['self', 'this', 'target', 'step', 'steps'];
 
     private const array COMMON = ['name', 'title', 'description'];
 
@@ -46,6 +46,7 @@ final class ContentCheck {
         $this->checkStats($game);
         $this->checkCharacter($game);
         $this->checkScenes($game);
+        $this->checkTransitions($game);
         $this->checkScripts($game);
     }
 
@@ -236,6 +237,28 @@ final class ContentCheck {
         }
     }
 
+    private function checkTransitions(Game $game): void {
+        foreach ($game->scenes as $id => $scene) {
+            foreach ($scene->links as $link) {
+                $walk = $link->transition;
+
+                if ($walk === null) {
+                    continue;
+                }
+
+                if (!isset($game->scenes[$walk->scene])) {
+                    $this->errors[] = "Scene '$id' walk to '{$link->scene}' uses unknown scene '{$walk->scene}'.";
+                } elseif ($game->scenes[$walk->scene]->ending !== null) {
+                    $this->errors[] = "Scene '$id' walk to '{$link->scene}' passes through '{$walk->scene}', which is an ending, so it can not be walked through.";
+                }
+
+                if ($walk->steps < 1) {
+                    $this->errors[] = "Scene '$id' walk to '{$link->scene}' must take at least 1 step.";
+                }
+            }
+        }
+    }
+
     private function checkScenes(Game $game): void {
         $supplied = array_merge(...array_map(static fn ($scene): array => $scene->items, array_values($game->scenes)));
 
@@ -285,6 +308,11 @@ final class ContentCheck {
 
         foreach ($game->scenes as $id => $scene) {
             $scripts["scene '$id'"] = $scene->script;
+            $scripts["scene '$id' step"] = $scene->stepScript ?? '';
+
+            foreach ($scene->stepScripts as $n => $line) {
+                $scripts["scene '$id' step " . ($n + 1)] = $line;
+            }
         }
 
         foreach ($game->types as $id => $type) {

@@ -17,7 +17,7 @@ A text adventure engine in `Knot\TextAdventure`. A game is one JSON file: the pl
 
 Every scene menu ends with a *Profile* submenu (*Inventory* and *Character*, which lists properties and stats) and a *Game menu* submenu (*Save game*, *Quit game*). Neither counts as a move, so they do not stop a running clock. Colour is used on a terminal and switched off when `NO_COLOR` is set.
 
-Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving), `example-stats.json` (stats) and `example-full.json` (every current feature together).
+Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.json`, `example-complex.json` (most features), `example-ferry.json` (character creation, talking and giving), `example-stats.json` (stats) and `example-full.json` (every other feature together) and `example-walk.json` (multi-step walks).
 
 == Config sections
 
@@ -43,7 +43,8 @@ Sample games are in `data/adventure/`: `sample.json` (minimal), `example-normal.
 
 === Scenes
 
-* `outputs`: `{ "scene", "label", "requires": [item ids or requirement objects] }`. The scene with no outputs is an end; `ending` is `complete` or `dead`.
+* `outputs`: `{ "scene", "label", "requires": [item ids or requirement objects], "transition": { "scene", "steps" } }`. The scene with no outputs is an end; `ending` is `complete` or `dead`. A `transition` makes the exit a walk (see <<Walking>>).
+* `stepScripts` and `stepScript`: text shown for each step when a scene is walked through (see <<Walking>>).
 * `limits.time`: `{ "seconds", "redirect" }`. When time runs out the player goes to `redirect`, or the scene restarts.
 * `limits.requires`: `{ "item", "success", "failure" }` items needed to enter the scene.
 * `rewind`: where a `dead` scene sends the player back to.
@@ -63,6 +64,38 @@ Text may use `+{{reference}}+` or `+{{reference.property}}+`. A bare reference s
 Giving is built in: no action needs defining. *Give X to Y* appears for a carried item and a person (a non-portable item) in the scene when that person has a response with `"on": { "action": "give" }` matching the item or its type. The response prints its script and the person keeps the item, so it leaves the inventory. A response with `"accepts": false` refuses instead and the player keeps the item.
 
 An item given away can be required by a scene or choice: `{ "item": "silver-coin", "givenTo": "ferryman" }`. A plain item id in `requires` still means the item is carried. The recipient must be a non-portable item. Gifts are saved with the game.
+
+== Walking
+
+A tunnel, corridor or forest path takes more than one move, but should not need a scene per step. Put a `transition` on the exit instead:
+
+[source,json]
+----
+"crossroads": {
+    "outputs": [
+        { "label": "North", "scene": "mine",   "transition": { "scene": "tunnel", "steps": 6 } },
+        { "label": "East",  "scene": "cabin",  "transition": { "scene": "tunnel", "steps": 2 } }
+    ]
+},
+"tunnel": {
+    "name": "Tunnel",
+    "script": "A low tunnel, damp and dark.",
+    "stepScripts": [ "Water drips from the roof.", "The walls close in." ],
+    "stepScript": "You keep going, step +{{step}}+ of +{{steps}}+."
+}
+----
+
+The `transition` scene is a *wallpaper*: an ordinary scene that is described once when the walk starts and can be reused by any number of exits, each with its own length and destination. The exit's own `scene` is where the walk ends.
+
+* While walking, the exits are replaced by *<label> (step 3 of 6)* and *Turn back*. Items, actions, giving, Profile and the Game menu still work. The wallpaper scene's own `outputs` are not used.
+* Step `n` shows `stepScripts[n-1]`, otherwise `stepScript` (which can use `+{{step}}+` and `+{{steps}}+`), otherwise "You walk on (3 of 6)."
+* Turning back returns to the scene the walk started from, at any step.
+* The exit's requirements and the requirements of both the wallpaper scene and the destination are checked when the walk starts, so the player is never refused after walking.
+* A scene time limit covers the whole walk. A timeout `redirect` ends the walk. Things on the wallpaper scene that act on entry (hazards) happen once, when the walk starts.
+* A walk in progress is saved with the game.
+* A scene used only as a wallpaper needs no outputs and no ending, and the validator does not warn about that.
+
+Every step is taken in one place in the engine, ready for events that can happen on a step.
 
 == Time limits
 

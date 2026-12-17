@@ -1,0 +1,140 @@
+{
+    "game": {
+        "name": "The Long Way Home",
+        "description": "Pick a route home: a long tunnel, a forest path, or a short cut, each walked a step at a time.",
+        "version": "1.0.0",
+        "TextAdventureGameVersion": "1.0",
+        "intro": "Dusk is falling, {{self}}, and home is a long way off.",
+        "start": "crossroads",
+        "onComplete": "credits",
+        "onDead": "rewind",
+        "credits": "{{self}} made it home with {{self.life}} life to spare. Thanks for playing!"
+    },
+    "stats": {
+        "life": {
+            "name": "Life",
+            "kind": "regenerative",
+            "regen": "1/2"
+        }
+    },
+    "character": {
+        "type": "walker",
+        "create": true,
+        "fields": ["name"]
+    },
+    "types": {
+        "walker": {
+            "name": "Walker",
+            "description": "The player character.",
+            "properties": {
+                "name": {
+                    "description": "What others call you.",
+                    "accepted": "string",
+                    "validation": "/^[A-Za-z][A-Za-z ]{1,19}$/"
+                }
+            },
+            "stats": { "life": 8 },
+            "actions": {},
+            "responses": {}
+        },
+        "trap": {
+            "name": "Trap",
+            "description": "It hurts.",
+            "portable": false,
+            "properties": {},
+            "actions": {
+                "rockfall": {
+                    "script": "Grit and loose stones rain down on {{self}}.",
+                    "limits": { "counter": 1 },
+                    "target": { "kind": "type", "ref": "walker" },
+                    "stats": { "life": "1/2" }
+                }
+            },
+            "responses": {}
+        },
+        "tool": {
+            "name": "Tool",
+            "description": "Something useful.",
+            "properties": {},
+            "actions": {},
+            "responses": {}
+        }
+    },
+    "items": {
+        "loose-roof": {
+            "type": "trap",
+            "name": "loose roof"
+        },
+        "rusty-pick": {
+            "type": "tool",
+            "name": "rusty pick"
+        }
+    },
+    "scenes": {
+        "crossroads": {
+            "name": "Crossroads",
+            "description": "Where the game begins.",
+            "script": "Three ways lead on from the crossroads: a mine tunnel to the north, a forest path to the south and a short tunnel to the east.",
+            "outputs": [
+                {
+                    "label": "Go north through the long tunnel",
+                    "scene": "mine",
+                    "transition": { "scene": "tunnel", "steps": 6 }
+                },
+                {
+                    "label": "Go south along the forest path",
+                    "scene": "clearing",
+                    "transition": { "scene": "forest", "steps": 3 }
+                },
+                {
+                    "label": "Go east through the short tunnel",
+                    "scene": "cabin",
+                    "transition": { "scene": "tunnel", "steps": 2 }
+                }
+            ]
+        },
+        "tunnel": {
+            "name": "Tunnel",
+            "description": "A wallpaper scene walked through by several exits.",
+            "script": "A low tunnel, damp and dark. A rusty pick lies against the wall.",
+            "items": ["loose-roof", "rusty-pick"],
+            "stepScripts": [
+                "Water drips from the roof.",
+                "The walls close in and the air turns cold.",
+                "Somewhere ahead, a faint breeze."
+            ],
+            "stepScript": "You keep going, step {{step}} of {{steps}}."
+        },
+        "forest": {
+            "name": "Forest path",
+            "description": "A second wallpaper scene.",
+            "script": "A narrow path winds between tall, dark trees.",
+            "stepScript": "Branches creak overhead. ({{step}} of {{steps}})"
+        },
+        "mine": {
+            "name": "Old mine",
+            "description": "The far end of the long tunnel.",
+            "script": "The tunnel opens into the old silver mine. Dawn light pours through a shaft above, and a track leads home.",
+            "ending": "complete"
+        },
+        "cabin": {
+            "name": "Cabin",
+            "description": "The short cut.",
+            "script": "A warm cabin stands at the end of the short tunnel. The door is open.",
+            "ending": "complete"
+        },
+        "clearing": {
+            "name": "Clearing",
+            "description": "The far end of the forest path.",
+            "script": "A quiet clearing. A lantern-lit track leads to the cabin, and the forest path winds back the way you came.",
+            "outputs": [
+                { "label": "Follow the track to the cabin", "scene": "cabin" },
+                {
+                    "label": "Walk back through the forest",
+                    "scene": "crossroads",
+                    "transition": { "scene": "forest", "steps": 3 }
+                }
+            ]
+        }
+    }
+}

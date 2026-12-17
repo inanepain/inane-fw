@@ -34,6 +34,7 @@ use Knot\TextAdventure\Model\Response;
 use Knot\TextAdventure\Model\Scene;
 use Knot\TextAdventure\Model\Stat;
 use Knot\TextAdventure\Model\Target;
+use Knot\TextAdventure\Model\Transition;
 use Knot\TextAdventure\OnComplete;
 use Knot\TextAdventure\OnDead;
 use Knot\TextAdventure\StatKind;
@@ -357,6 +358,17 @@ final class GameLoader {
     }
 
     /**
+     * @param mixed $t Raw transition: scene and steps.
+     */
+    private function buildTransition(mixed $t): ?Transition {
+        if (!is_array($t)) {
+            return null;
+        }
+
+        return new Transition((string)($t['scene'] ?? ''), (int)($t['steps'] ?? 0));
+    }
+
+    /**
      * A bare string is an item that must be held.
      *
      * @param array<string, mixed>|string $r Raw requirement.
@@ -389,7 +401,7 @@ final class GameLoader {
         }
 
         $links = array_map(
-            fn (array $o): Link => new Link((string)($o['scene'] ?? ''), (string)($o['label'] ?? ''), array_map($this->buildRequirement(...), array_values((array)($o['requires'] ?? [])))),
+            fn (array $o): Link => new Link((string)($o['scene'] ?? ''), (string)($o['label'] ?? ''), array_map($this->buildRequirement(...), array_values((array)($o['requires'] ?? []))), $this->buildTransition($o['transition'] ?? null)),
             array_values((array)($s['outputs'] ?? [])),
         );
 
@@ -409,6 +421,8 @@ final class GameLoader {
             timeSeconds: isset($time['seconds']) ? (int)$time['seconds'] : null,
             redirect: $time['redirect'] ?? null,
             requires: $requires,
+            stepScripts: array_map(strval(...), array_values((array)($s['stepScripts'] ?? []))),
+            stepScript: isset($s['stepScript']) ? (string)$s['stepScript'] : null,
         );
     }
 }

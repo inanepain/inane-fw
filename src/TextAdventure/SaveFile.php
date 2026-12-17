@@ -107,6 +107,18 @@ final readonly class SaveFile {
             throw new SaveException("Save file refers to unknown previous scene '{$state->previous}'.");
         }
 
+        if ($state->walk !== null) {
+            foreach (['origin', 'destination', 'via'] as $key) {
+                if (!isset($game->scenes[$state->walk[$key]])) {
+                    throw new SaveException("Save file refers to unknown walk scene '{$state->walk[$key]}'.");
+                }
+            }
+
+            if ($state->walk['steps'] < 1 || $state->walk['step'] < 0 || $state->walk['step'] > $state->walk['steps']) {
+                throw new SaveException('Save file has an impossible walk position.');
+            }
+        }
+
         foreach ($state->destroyed as $itemId) {
             if (!isset($game->items[$itemId])) {
                 throw new SaveException("Save file refers to unknown broken item '$itemId'.");

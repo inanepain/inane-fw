@@ -42,6 +42,9 @@ final class State {
     /** @var array<string, array<string, array{value: int, at: float}>> Worn-down stats by owner (`@character` or item id). */
     public array $stats = [];
 
+    /** @var null|array{origin: string, destination: string, via: string, step: int, steps: int, label: string} Walk in progress. */
+    public ?array $walk = null;
+
     /** @var list<string> Item ids that have been broken. */
     public array $destroyed = [];
 
@@ -117,6 +120,7 @@ final class State {
             'previous'  => $this->previous,
             'stats'     => $this->stats,
             'destroyed' => $this->destroyed,
+            'walk'      => $this->walk,
         ];
     }
 
@@ -133,6 +137,15 @@ final class State {
         $state->playTime  = (float)($data['playTime'] ?? 0.0);
         $state->elapsed   = (float)($data['elapsed'] ?? 0.0);
         $state->previous  = isset($data['previous']) ? (string)$data['previous'] : null;
+        $walk        = is_array($data['walk'] ?? null) ? $data['walk'] : null;
+        $state->walk = $walk === null ? null : [
+            'origin'      => (string)($walk['origin'] ?? ''),
+            'destination' => (string)($walk['destination'] ?? ''),
+            'via'         => (string)($walk['via'] ?? ''),
+            'step'        => (int)($walk['step'] ?? 0),
+            'steps'       => (int)($walk['steps'] ?? 0),
+            'label'       => (string)($walk['label'] ?? ''),
+        ];
         $state->destroyed = array_values(array_map(strval(...), (array)($data['destroyed'] ?? [])));
 
         foreach ((array)($data['stats'] ?? []) as $owner => $entries) {

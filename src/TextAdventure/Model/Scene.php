@@ -39,5 +39,7 @@ final readonly class Scene {
         public ?int $timeSeconds = null,
         public ?string $redirect = null,
         public array $requires = [],
+        public array $stepScripts = [],
+        public ?string $stepScript = null,
     ) {}
 }

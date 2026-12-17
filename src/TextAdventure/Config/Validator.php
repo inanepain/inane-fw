@@ -76,6 +76,17 @@ final class Validator {
     }
 
     private function checkLinks(Game $game): void {
+        // Scenes walked through by a transition have no outputs of their own.
+        $walkways = [];
+
+        foreach ($game->scenes as $scene) {
+            foreach ($scene->links as $link) {
+                if ($link->transition !== null) {
+                    $walkways[$link->transition->scene] = true;
+                }
+            }
+        }
+
         foreach ($game->scenes as $id => $scene) {
             foreach ($scene->links as $link) {
                 $this->requireScene($game, $link->scene, "Scene '$id' choice '{$link->label}'");
@@ -93,7 +104,7 @@ final class Validator {
                 $this->errors[] = "Scene '$id' is a complete ending but has outputs.";
             }
 
-            if ($scene->ending === null && $scene->links === []) {
+            if ($scene->ending === null && $scene->links === [] && !isset($walkways[$id])) {
                 $this->warnings[] = "Scene '$id' has no outputs and no ending.";
             }
         }
