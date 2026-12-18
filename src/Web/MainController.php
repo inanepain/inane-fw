@@ -253,4 +253,16 @@ class MainController extends AbstractController {
 
         return new HtmlModel();
     }
+
+    /**
+     * Displays the info page.
+     *
+     * @param array<string, mixed> $params Arbitrary matched route parameters.
+     *
+     * @return HtmlModel
+     */
+    #[Route(path: '/info', name: 'info')]
+    public function infoTask(array $params): HtmlModel {
+        return new HtmlModel();
+    }
 }
