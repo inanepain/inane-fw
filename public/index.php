@@ -123,9 +123,17 @@ $response = (static function(): bool|int {
     // CHECK: example check
     // NOTE: example note
 
-    Dumper::$showRunkit7SupportMessage = false;
     Dumper::$additionalTypes[] = Type::Todo;
+    Dumper::enableExtraDumpTypes();
     Dumper::setExceptionHandler();
+
+    dd(['kkk'], 'Test', ['type' => Type::Todo]);
+    dd(['kkk'], 'Test', ['type' => Type::Note]);
+    dd(['kkk'], 'Test', ['type' => Type::Hack]);
+
+    Dumper::deprecated(['kkk'], 'Test');
+
+//    throw new \Exception('Test exception');
 
     if (Cli::isCli()) {
         return Console::app()
