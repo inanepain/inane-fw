@@ -8,7 +8,6 @@ declare(strict_types = 1);
 /** @var string $notice */
 
 use Inane\View\HtmlView;
-use Knot\Session\UserSession;
 
 ?>
 <!DOCTYPE html>
@@ -37,15 +36,8 @@ use Knot\Session\UserSession;
 </head>
 <body>
 <?=$this->header?>
-<?php
-//    if (UserSession::hasFlash('notice')) {
-//        echo UserSession::getFlash('notice');
-//        echo $this->escape(UserSession::getFlash('notice'));
-//        dd('UserSession::getFlash');
-//    }
-?>
-<?php if (UserSession::hasFlash('notice')): ?>
-    <p class="notice" role="status"><?=$this->escape(UserSession::getFlash('notice'))?></p>
+<?php if ($notice !== ''): ?>
+    <p class="notice" role="status"><?=$this->escape($notice)?></p>
 <?php endif; ?>
 <main id="content" class="container">
     <?=$this->content?>
