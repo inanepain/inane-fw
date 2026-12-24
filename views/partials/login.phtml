@@ -1,6 +1,8 @@
 <?php
-declare(strict_types=1);
+
+declare(strict_types = 1);
 /** @var string $username */
+
 /** @var string $csrf */
 
 use Inane\View\Helper\{
@@ -14,11 +16,21 @@ use Inane\View\Helper\{
 <?=Form::post('/login', ['class' => 'login'])
     ->add(
         Input::hidden('csrf', $csrf),
-        Label::forField('username', 'Username'),
-        Input::text('username', $username, ['autocomplete' => 'username', 'required' => true, 'autofocus' => $username === '']),
-        Label::forField('password', 'Password'),
-        Input::password('password', ['autocomplete' => 'current-password', 'required' => true, 'autofocus' => $username !== '']),
+        Label::forField('username', 'Username', ['class' => 'form-label']),
+        Input::text('username', $username, [
+            'autocomplete' => 'username',
+            'required'     => true,
+            'autofocus'    => $username === '',
+            'class'        => 'form-control',
+        ]),
+        Label::forField('password', 'Password', ['class' => 'form-label']),
+        Input::password('password', [
+            'autocomplete' => 'current-password',
+            'required'     => true,
+            'autofocus'    => $username !== '',
+            'class'        => 'form-control',
+        ]),
         Button::submit('Log in'),
     )
     ->close()
-?>
+;

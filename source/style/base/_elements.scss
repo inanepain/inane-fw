@@ -1,0 +1,12 @@
+a {
+    color: light-dark(#174ea6, #9cc3ff);
+
+    &[aria-current] {
+        font-weight: bold;
+    }
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}

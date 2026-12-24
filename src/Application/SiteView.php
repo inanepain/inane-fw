@@ -40,6 +40,8 @@ use TypeError;
 
 /**
  * Composes controller pages into the site's nested layout.
+ *
+ * @version $Version$
  */
 final class SiteView {
     /**
@@ -203,6 +205,12 @@ final class SiteView {
                 'params'  => [],
             ],
             [
+                'name'    => 'Profile',
+                'route'   => 'profile',
+                'params'  => [],
+                'session' => true,
+            ],
+            [
                 'name'    => 'Widgets',
                 'route'   => 'widgets',
                 'params'  => [],
@@ -237,12 +245,6 @@ final class SiteView {
                         'params'  => ['item' => 'panther'],
                     ],
                 ],
-            ],
-            [
-                'name'    => 'Profile',
-                'route'   => 'profile',
-                'params'  => [],
-                'session' => true,
             ],
             [
                 'name'    => 'Logout',

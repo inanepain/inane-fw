@@ -1,0 +1,16 @@
+.login {
+    display: grid;
+    gap: .5rem;
+    max-width: 20rem;
+
+    input,
+    button {
+        font: inherit;
+        padding: .375rem .75rem;
+    }
+
+    button {
+        justify-self: start;
+        margin-top: .5rem;
+    }
+}
