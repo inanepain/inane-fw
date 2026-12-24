@@ -259,13 +259,7 @@ final class SiteView {
             [
                 'name'    => 'Login',
                 'route'   => 'login',
-                'params'  => ['username' => 'philip'],
-                'session' => false,
-            ],
-            [
-                'name'    => 'Login (Nicole)',
-                'route'   => 'login',
-                'params'  => ['username' => 'nicole'],
+                'params'  => [],
                 'session' => false,
             ],
         ];

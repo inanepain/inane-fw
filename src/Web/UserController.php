@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace Knot\Web;
 
+use Inane\Http\HttpMethod;
 use Inane\Http\Response;
 use Inane\Mvc\AbstractController;
 use Inane\Routing\Route;
@@ -30,10 +31,15 @@ use Inane\Session\SessionManager;
 use Inane\Stdlib\Exception\RuntimeException;
 use Inane\View\Model\HtmlModel;
 use Knot\Db\Table\UsersTable;
+use Knot\Session\Authenticator;
 use Knot\Session\UserSession;
 
-use function array_first;
+use function bin2hex;
+use function hash_equals;
 use function implode;
+use function is_string;
+use function random_bytes;
+use function trim;
 
 /**
  * Handles logging in, logging out and the user profile.
@@ -42,7 +48,7 @@ class UserController extends AbstractController {
     use IdentifiesUser;
 
     /**
-     * Looks up a demo user and redirects after login.
+     * Shows the login form and logs the user in when it is submitted.
      *
      * @param array<string, mixed> $params Arbitrary matched route parameters.
      *
@@ -50,30 +56,35 @@ class UserController extends AbstractController {
      *
      * @throws \Throwable If the database or session operation fails.
      */
-    #[Route(path: '/login/{username}', name: 'login', extra: [
+    #[Route(path: '/login', name: 'login', methods: [HttpMethod::Get, HttpMethod::Post], extra: [
         'label' => 'Login',
         'title' => 'Login'
     ])]
     public function loginTask(array $params): HtmlModel|Response {
-        $v = new Response(body: '', status: 302, headers: ['Location' => '/']);
-        if (UserSession::has('uid')) return $v;
+        $home = new Response(body: '', status: 302, headers: ['Location' => '/']);
+        if (UserSession::has('uid')) return $home;
 
-        if (!$this->serviceManager->getConfig()->get('db')) return new HtmlModel(
-            ['username' => (string)$params['username'], 'message' => 'Configure a database to use demo login.'],
-            ['status' => 503],
-        );
+        if (!$this->serviceManager->getConfig()->get('db')) return $this->loginForm(message: 'Configure a database to log in.', status: 503);
 
-        // Login creates a cookie for session remember me
-        if ($u = $this->serviceManager->get(UsersTable::class)->find(['username', $params['username']])) {
-            $u = array_first($u);
-            // SessionManager::enableRememberMe();
-            UserSession::set('uid', $u->id);
-            UserSession::flash('notice', "Welcome $u->name!");
+        if ($this->request->getHttpMethod() !== HttpMethod::Post) return $this->loginForm();
 
-            return $v;
-        }
+        $post = $this->request->getPost();
+        $field = static fn(string $name): string => is_string($value = $post->get($name, '')) ? $value : '';
+        $username = trim($field('username'));
 
-        return new HtmlModel(['username' => (string)$params['username'], 'message' => 'No matching demo user was found.'], ['status' => 404]);
+        if (!UserSession::has('csrf') || !hash_equals(UserSession::get('csrf'), $field('csrf')))
+            return $this->loginForm($username, 'The form has expired, please try again.', 403);
+
+        $user = new Authenticator($this->serviceManager->get(UsersTable::class))->authenticate($username, $field('password'));
+        if ($user === null) return $this->loginForm($username, 'Invalid username or password.', 401);
+
+        // A new id prevents session fixation.
+        UserSession::regenerate();
+        UserSession::delete('csrf');
+        UserSession::set('uid', $user->id);
+        UserSession::flash('notice', "Welcome $user->name!");
+
+        return $home;
     }
 
     /**
@@ -122,5 +133,25 @@ class UserController extends AbstractController {
             'role'       => $user->role->value,
             'groups'     => implode(', ', $user->groups),
         ]);
+    }
+
+    /**
+     * Builds the login page.
+     *
+     * @param string $username Username to fill in.
+     * @param string $message  Error shown above the form.
+     * @param int    $status   Response status.
+     *
+     * @return HtmlModel
+     *
+     * @throws \Throwable If the session operation fails.
+     */
+    private function loginForm(string $username = '', string $message = '', int $status = 200): HtmlModel {
+        if (!UserSession::has('csrf')) UserSession::set('csrf', bin2hex(random_bytes(32)));
+
+        return new HtmlModel(
+            ['username' => $username, 'message' => $message, 'csrf' => UserSession::get('csrf')],
+            ['status' => $status],
+        );
     }
 }

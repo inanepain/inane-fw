@@ -39,7 +39,7 @@ final class SiteViewTest extends TestCase {
         self::assertStringContainsString('<footer', $html);
         self::assertStringContainsString('aria-current="page"', $html);
         self::assertStringContainsString('href="/view/example"', $html);
-        self::assertStringContainsString('href="/login/demo"', $html);
+        self::assertStringContainsString('href="/login"', $html);
         self::assertStringContainsString('&lt;script&gt;bad&lt;/script&gt;', $html);
         self::assertStringContainsString('&lt;b&gt;Welcome&lt;/b&gt;', $html);
         self::assertStringNotContainsString('<script>bad</script>', $html);
@@ -114,7 +114,7 @@ final class SiteViewTest extends TestCase {
     public function testRedirect(): void {
         $router = new Router([MainController::class, UserController::class]);
         $model = new HtmlModel(options: ['template' => 'missing', 'headers' => ['Location' => '/'], 'useLayout' => false]);
-        $response = $this->view()->render($model, $this->match($router, '/login/demo'), $router);
+        $response = $this->view()->render($model, $this->match($router, '/login'), $router);
 
         self::assertSame(302, $response->getStatusCode());
         self::assertSame('/', $response->getHeaderLine('Location'));
