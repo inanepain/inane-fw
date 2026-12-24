@@ -2,10 +2,14 @@
 <project version="4">
   <component name="MessDetector">
     <phpmd_settings>
-      <phpmd_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" timeout="30000" />
+      <phpmd_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" tool_path="/Users/philip/bin/phpmd.phar" timeout="30000" />
+      <MessDetectorConfiguration tool_path="$USER_HOME$/bin/phpmd" />
     </phpmd_settings>
   </component>
   <component name="MessDetectorOptionsConfiguration">
+    <option name="codeSize" value="true" />
+    <option name="naming" value="true" />
+    <option name="unusedCode" value="true" />
     <option name="transferred" value="true" />
   </component>
   <component name="PHPCSFixerOptionsConfiguration">
@@ -14,6 +18,11 @@
   <component name="PHPCodeSnifferOptionsConfiguration">
     <option name="highlightLevel" value="WARNING" />
     <option name="transferred" value="true" />
+  </component>
+  <component name="PhpCSFixer">
+    <phpcsfixer_settings>
+      <phpcs_fixer_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" timeout="30000" />
+    </phpcsfixer_settings>
   </component>
   <component name="PhpCodeSniffer">
     <phpcs_settings>
@@ -159,7 +168,15 @@
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.6" />
+  <component name="PhpStan">
+    <PhpStan_settings>
+      <phpstan_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" tool_path="$USER_HOME$/.composer/vendor/bin/phpstan" timeout="60000" />
+    </PhpStan_settings>
+  </component>
   <component name="PhpStanOptionsConfiguration">
+    <option name="autoload" value="$PROJECT_DIR$/vendor/autoload.php" />
+    <option name="config" value="$PROJECT_DIR$/phpstan.neon" />
+    <option name="level" value="1" />
     <option name="transferred" value="true" />
   </component>
   <component name="PhpUnit">
@@ -167,7 +184,16 @@
       <PhpUnitSettings custom_loader_path="$PROJECT_DIR$/vendor/autoload.php" phpunit_phar_path="" />
     </phpunit_settings>
   </component>
+  <component name="Psalm">
+    <Psalm_settings>
+      <psalm_fixer_by_interpreter asDefaultInterpreter="true" interpreter_id="d045bd73-339f-44a2-84ea-e58de15cb6a8" tool_path="$USER_HOME$/bin/psalm.phar" timeout="60000" />
+    </Psalm_settings>
+  </component>
   <component name="PsalmOptionsConfiguration">
+    <option name="config" value="$PROJECT_DIR$/psalm.xml" />
+    <option name="findUnusedCode" value="true" />
+    <option name="findUnusedSuppress" value="true" />
+    <option name="showInfo" value="true" />
     <option name="transferred" value="true" />
   </component>
 </project>

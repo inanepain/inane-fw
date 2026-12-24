@@ -1,0 +1,4 @@
+name: inane-fw
+description: Inane Framework
+rules:
+    - ref: rulesets/unusedcode.xml
