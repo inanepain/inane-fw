@@ -92,6 +92,9 @@
                   <Item>
                     <option name="path" value="lib/inanepain/mvc/composer.json" />
                   </Item>
+                  <Item>
+                    <option name="path" value="lib/inanepain/acl/composer.json" />
+                  </Item>
                 </list>
               </option>
             </SchemaInfo>
