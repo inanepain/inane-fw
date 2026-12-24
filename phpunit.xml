@@ -39,6 +39,7 @@
             <directory suffix="Test.php">lib/inanepain/routing/tests</directory>
             <directory suffix="Test.php">lib/inanepain/servicemanager/tests</directory>
             <directory suffix="Test.php">lib/inanepain/session/tests</directory>
+            <directory suffix="Test.php">tests/Db</directory>
             <directory suffix="Test.php">tests/TextAdventure</directory>
             <directory suffix="Test.php">lib/inanepain/stdlib/tests</directory>
             <directory suffix="Test.php">lib/inanepain/view/tests</directory>

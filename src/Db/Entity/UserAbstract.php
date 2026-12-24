@@ -50,6 +50,7 @@ class UserAbstract extends AbstractEntity {
         'online' => 0,
         'groups' => '["users"]',
         'rank' => 5,
+        'role' => UserRole::User->value,
     ];
 
     /**
@@ -134,5 +135,15 @@ class UserAbstract extends AbstractEntity {
     public int $rank {
         get => $this->data[__PROPERTY__];
         set => $this->data[__PROPERTY__] = $value;
+    }
+
+    /**
+     * @var UserRole The role of the user.
+     */
+    public UserRole $role {
+        get => UserRole::from($this->data[__PROPERTY__]);
+        set(UserRole|string $value) {
+            $this->data[__PROPERTY__] = ($value instanceof UserRole ? $value : UserRole::from($value))->value;
+        }
     }
 }

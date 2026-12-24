@@ -23,13 +23,11 @@ declare(strict_types=1);
 
 namespace Knot\Db\Entity;
 
-use function in_array;
-
 /**
  * User
  */
 class User extends UserAbstract {
     public bool $isAdmin {
-        get => in_array('admin', $this->groups ?? [], true);
+        get => $this->role === UserRole::Admin;
     }
 }

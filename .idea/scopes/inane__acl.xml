@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="inane: acl" pattern="file[inane-fw]:lib/inanepain/acl//*" />
+</component>
