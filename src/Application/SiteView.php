@@ -247,6 +247,16 @@ final class SiteView {
                 ],
             ],
             [
+                'name'    => 'Developer JSON',
+                'route'   => 'developer.json',
+                'params'  => [],
+            ],
+            [
+                'name'    => 'Developer Text',
+                'route'   => 'developer.text',
+                'params'  => [],
+            ],
+            [
                 'name'    => 'Logout',
                 'route'   => 'logout',
                 'params'  => [],

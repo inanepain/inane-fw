@@ -3,6 +3,7 @@
   <component name="DoNotAskProjectManager">
     <option name="idToDisplayName">
       <map>
+        <entry key="Air Workflows" value="Air workflows" />
         <entry key="DatabaseEditorHelper.Auditor.print" value="" />
         <entry key="PHP Security Notification" value="PHP security vulnerability" />
         <entry key="leftover.ide.directories" value="Leftover IDE directories found" />

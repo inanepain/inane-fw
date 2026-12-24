@@ -56,6 +56,8 @@ $userRoutes = [
 $adminRoutes = [
     'download',
     'download-qsp',
+    'developer.json',
+    'developer.text',
 ];
 
 return [

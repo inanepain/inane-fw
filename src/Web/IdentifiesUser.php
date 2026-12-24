@@ -28,7 +28,9 @@ use Knot\Db\Table\UsersTable;
 use Knot\Session\UserSession;
 
 /**
- * Looks up the logged in user.
+ * Looks up the logged-in user.
+ *
+ * @version $Version$
  */
 trait IdentifiesUser {
     /**
