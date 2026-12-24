@@ -5,6 +5,7 @@ declare(strict_types=1);
 /** @var string $name */
 /** @var string $username */
 /** @var string $email */
+/** @var string $department */
 /** @var string $role */
 /** @var string $groups */
 
@@ -19,6 +20,8 @@ use Inane\View\HtmlView;
     <dd><?=$this->escape($username)?></dd>
     <dt>Email</dt>
     <dd><?=$this->escape($email)?></dd>
+    <dt>Department</dt>
+    <dd><?=$this->escape($department)?></dd>
     <dt>Role</dt>
     <dd><?=$this->escape($role)?></dd>
     <dt>Groups</dt>

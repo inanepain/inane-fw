@@ -26,7 +26,9 @@ namespace Knot\Db\Entity;
 
 use Inane\Db\Entity\AbstractEntity;
 use Inane\Stdlib\Json;
+use Knot\Db\Table\DepartmentsTable;
 use Knot\Db\Table\UsersTable;
+use RuntimeException;
 
 use function is_array;
 use function is_string;
@@ -75,8 +77,11 @@ class UserAbstract extends AbstractEntity {
      * @var Department The department associated with the user.
      */
     public Department $department {
-        get => new ($this->dataTableClass)()->fetch($this->iddepartment);
-        set => $this->iddepartment = $value->id;
+        get => new DepartmentsTable()->fetch($this->iddepartment)
+            ?: throw new RuntimeException("Department not found: $this->iddepartment");
+        set {
+            $this->iddepartment = $value->id;
+        }
     }
 
     /**

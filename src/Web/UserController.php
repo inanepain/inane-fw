@@ -114,11 +114,12 @@ class UserController extends AbstractController {
         if ($user === null) return new Response(body: '', status: 302, headers: ['Location' => '/']);
 
         return new HtmlModel([
-            'name'     => $user->name,
-            'username' => $user->username,
-            'email'    => $user->email,
-            'role'     => $user->role->value,
-            'groups'   => implode(', ', $user->groups),
+            'name'       => $user->name,
+            'username'   => $user->username,
+            'email'      => $user->email,
+            'department' => $user->department->name,
+            'role'       => $user->role->value,
+            'groups'     => implode(', ', $user->groups),
         ]);
     }
 }

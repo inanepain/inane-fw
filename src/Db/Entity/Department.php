@@ -41,6 +41,11 @@ class Department extends AbstractEntity {
     ];
 
     /**
+     * @var string The description, read only from the database as `desc` is an SQL keyword and is not saved.
+     */
+    public string $desc = '';
+
+    /**
      * @var int|null The id of the user.
      */
     public int|null $id {
