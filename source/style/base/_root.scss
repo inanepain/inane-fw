@@ -1,6 +1,11 @@
 :root {
     color-scheme: light dark;
     font-family: system-ui, sans-serif;
+
+    .active {
+        //--bs-theme-fg: #a17ed8;
+        --bs-theme-fg: #8a38b3;
+    }
 }
 
 body {

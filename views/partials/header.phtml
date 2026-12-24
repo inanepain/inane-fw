@@ -14,10 +14,24 @@ use Inane\View\HtmlView;
 
 ?>
 <header class="site-header">
-    <div class="container">
-        <h1><a href="<?=$toggleUrl?>" title="<?=$this->escape($toggleTitle)?>" style="text-decoration: none;"><?=$toggleIcon?></a> <?=$this->escape($siteName)?></h1>
-        <nav aria-label="Main navigation" class="navbar">
-            <ul><?=$this->navigation?></ul>
-        </nav>
-    </div>
+    <nav class="navbar lg:navbar-expand rounded" aria-label="Main navigation" data-bs-theme="light" style='background-color: #a5b4fc'>
+        <div class="container-fluid">
+            <div>
+                <a class="navbar-text" href="<?=$this->escape((string)$toggleUrl)?>" title="<?=$this->escape($toggleTitle)?>" style="text-decoration: none;"><?=$toggleIcon?></a>
+                <a class="navbar-brand" href="/"><?=$this->escape($siteName)?></a>
+            </div>
+            <button class="navbar-toggler border-0 bg-transparent" type="button" data-bs-toggle="drawer" data-bs-target="#siteNav" aria-controls="siteNav" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <dialog class="drawer drawer-end" id="siteNav" aria-labelledby="siteNavTitle">
+                <div class="drawer-header">
+                    <h2 class="drawer-title" id="siteNavTitle">Menu</h2>
+                    <button class="btn-close" type="button" data-bs-dismiss="drawer" aria-label="Close"></button>
+                </div>
+                <div class="drawer-body">
+                    <ul class="navbar-nav"><?=$this->navigation?></ul>
+                </div>
+            </dialog>
+        </div>
+    </nav>
 </header>

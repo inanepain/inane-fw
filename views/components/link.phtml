@@ -6,8 +6,15 @@ declare(strict_types = 1);
 /** @var string $label */
 
 /** @var bool $active */
+/** @var list<array{url: string, label: string, active: bool}> $children */
 
 use Inane\View\HtmlView;
 
 ?>
-<li><a class="nav-link" href="<?=$this->escape($url)?>"<?=$active ? ' aria-current="page"' : ''?>><?=$this->escape($label)?></a></li>
+<li class="nav-item">
+<?php if ($children !== []): ?>
+    <?=$this->renderPartial('components/menu', ['label' => $label, 'active' => $active, 'children' => $children])?>
+<?php else: ?>
+    <a class="nav-link<?=$active ? ' active' : ''?>" href="<?=$this->escape($url)?>"<?=$active ? ' aria-current="page"' : ''?>><?=$this->escape($label)?></a>
+<?php endif; ?>
+</li>

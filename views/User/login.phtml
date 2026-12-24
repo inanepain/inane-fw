@@ -8,7 +8,7 @@ declare(strict_types=1);
 use Inane\View\HtmlView;
 
 ?>
-<quick-header textalign='left' colour='purple' left='0' underline linecolour='blueviolet' linewidth='90%' linealign='right' size='36'>Login</quick-header>
+<quick-header top="1" textalign='left' colour='purple' left='0' underline linecolour='blueviolet' linewidth='90%' linealign='right' size='36'>Login</quick-header>
 <?php if ($message !== ''): ?>
     <p class="notice" role="alert"><?=$this->escape($message)?></p>
 <?php endif; ?>

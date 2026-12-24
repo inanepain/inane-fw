@@ -1,4 +1,4 @@
-a {
+a:where(:not(.nav-link, .menu-item, .navbar-brand)) {
     color: light-dark(#174ea6, #9cc3ff);
 
     &[aria-current] {

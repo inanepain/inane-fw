@@ -154,33 +154,38 @@ final class SiteView {
     }
 
     /**
-     * Recursively renders a menu structure from the provided pages and constructs menu items.
+     * Builds the menu items the visitor may see, keeping their nesting.
      *
-     * @param array   $pages     An array of pages, each containing route and session information.
-     * @param Router  $router    The router instance used for generating URLs and accessing route properties.
-     * @param array  &$menuItems Reference to the resulting array where computed menu items are added.
+     * @param array      $pages  Menu definitions.
+     * @param Router     $router Site router.
+     * @param RouteMatch $route  Active route.
      *
-     * @return array The completed array of menu items with URLs, labels, and active statuses.
+     * @return list<array{url: string, label: string, active: bool, children: array}>
      *
-     * @throws InvalidArgumentException|\Inane\Routing\Exception\InvalidArgumentException If a specified route name in the pages array is invalid or cannot be resolved.
+     * @throws InvalidArgumentException|\Inane\Routing\Exception\InvalidArgumentException If a route name is invalid or cannot be resolved.
      */
-    protected function renderMenu(array $pages, Router $router, array &$menuItems = []): array {
-        foreach($pages as $page) {
-            if (!isset($page['session']) || $page['session'] === $this->isSession) {
-                if (!empty($children = $page['children'] ?? [])) {
-                    $this->renderMenu($children, $router, $menuItems);
-                } elseif ($this->isAllowed === null || ($this->isAllowed)($page['route'])) {
-                    $routeItem = $router->getRoute($page['route']);
-                    if ($routeItem === null) {
-                        throw new InvalidArgumentException("Invalid route name: {$page['route']}");
-                    }
+    protected function renderMenu(array $pages, Router $router, RouteMatch $route): array {
+        $menuItems = [];
+        foreach ($pages as $page) {
+            if (isset($page['session']) && $page['session'] !== $this->isSession) continue;
 
-                    $menuItems[] = [
-                        'url'    => $routeItem->getURL($page['params']),
-                        'label'  => $routeItem->property('label', $page['params']),
-                        'active' => $routeItem->active && $routeItem->hasParams() && Web::instance()->routeMatch->params === $page['params'],
-                    ];
-                }
+            if (!empty($page['children'])) {
+                $children = $this->renderMenu($page['children'], $router, $route);
+                if ($children !== []) $menuItems[] = [
+                    'url'      => '',
+                    'label'    => $page['name'],
+                    'active'   => array_any($children, static fn(array $child): bool => $child['active']),
+                    'children' => $children,
+                ];
+            } elseif ($this->isAllowed === null || ($this->isAllowed)($page['route'])) {
+                $routeItem = $router->getRoute($page['route']) ?? throw new InvalidArgumentException("Invalid route name: {$page['route']}");
+
+                $menuItems[] = [
+                    'url'      => $routeItem->getURL($page['params']),
+                    'label'    => $page['label'] ?? $routeItem->property('label', $page['params']),
+                    'active'   => $routeItem->active && $routeItem->hasParams() && $route->params === $page['params'],
+                    'children' => [],
+                ];
             }
         }
 
@@ -193,7 +198,7 @@ final class SiteView {
      * @param Router     $router Site router.
      * @param RouteMatch $route  Active route.
      *
-     * @return list<array{url: string, label: string, active: bool}>
+     * @return list<array{url: string, label: string, active: bool, children: array}>
      *
      * @throws Throwable If a route cannot be resolved.
      */
@@ -247,14 +252,19 @@ final class SiteView {
                 ],
             ],
             [
-                'name'    => 'Developer JSON',
-                'route'   => 'developer.json',
-                'params'  => [],
-            ],
-            [
-                'name'    => 'Developer Text',
-                'route'   => 'developer.text',
-                'params'  => [],
+                'name'     => 'Developer',
+                'children' => [
+                    [
+                        'label'  => 'Response: JSON',
+                        'route'  => 'developer.json',
+                        'params' => [],
+                    ],
+                    [
+                        'label'  => 'Response: Text',
+                        'route'  => 'developer.text',
+                        'params' => [],
+                    ],
+                ],
             ],
             [
                 'name'    => 'Logout',
@@ -275,8 +285,6 @@ final class SiteView {
                 'session' => false,
             ],
         ];
-        $links = [];
-
-        return $this->renderMenu($site, $router, $links);
+        return $this->renderMenu($site, $router, $route);
     }
 }

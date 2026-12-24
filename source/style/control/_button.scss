@@ -1,4 +1,5 @@
-button {
+// Bootstrap controls keep their own styles.
+button:where(:not(.navbar-toggler, .nav-link, .btn-close)) {
     $primary: #6366f1;
 
     background: #fff;

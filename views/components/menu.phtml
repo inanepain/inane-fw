@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types = 1);
+/** @var string $label */
+/** @var bool $active */
+
+/** @var list<array{url: string, label: string, active: bool}> $children */
+
+?>
+<button class="nav-link<?=$active ? ' active' : ''?>" type="button" data-bs-toggle="menu" aria-expanded="false"><?=htmlspecialchars($label)?> ▾</button>
+<div class="menu">
+<?php foreach ($children as $child): ?>
+    <a class="menu-item<?=$child['active'] ? ' active' : ''?>" href="<?=htmlspecialchars($child['url'])?>"<?=$child['active'] ? ' aria-current="page"' : ''?>><?=htmlspecialchars($child['label'])?></a>
+<?php endforeach; ?>
+</div>

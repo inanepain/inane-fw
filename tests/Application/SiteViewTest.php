@@ -10,6 +10,7 @@ use Inane\View\Model\HtmlModel;
 use Inane\View\Renderer\PhpRenderer;
 use Inane\View\ViewManager;
 use Knot\Application\SiteView;
+use Knot\Web\DeveloperController;
 use Knot\Web\MainController;
 use Knot\Web\UserController;
 use PHPUnit\Framework\TestCase;
@@ -24,7 +25,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testNestedHome(): void {
-        $router = new Router([MainController::class, UserController::class]);
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
         $route = $this->match($router, '/');
         $model = new HtmlModel(['developer' => '<script>bad</script>']);
         $view = $this->view();
@@ -39,6 +40,12 @@ final class SiteViewTest extends TestCase {
         self::assertStringContainsString('<footer', $html);
         self::assertStringContainsString('aria-current="page"', $html);
         self::assertStringContainsString('href="/view/example"', $html);
+        self::assertStringContainsString('class="navbar lg:navbar-expand"', $html);
+        self::assertStringContainsString('<dialog class="drawer drawer-end" id="siteNav"', $html);
+        self::assertStringContainsString('data-bs-toggle="menu"', $html);
+        self::assertStringContainsString('>Developer ▾</button>', $html);
+        self::assertStringContainsString('>Response: JSON</a>', $html);
+        self::assertStringContainsString('>Response: Text</a>', $html);
         self::assertStringContainsString('href="/login"', $html);
         self::assertStringContainsString('&lt;script&gt;bad&lt;/script&gt;', $html);
         self::assertStringContainsString('&lt;b&gt;Welcome&lt;/b&gt;', $html);
@@ -53,7 +60,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testRoutePages(): void {
-        $router = new Router([MainController::class, UserController::class]);
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
         foreach (['/view/example', '/session', '/logout'] as $path) {
             $route = $this->match($router, $path);
             $response = $this->view()->render(new HtmlModel($route->params), $route, $router);
@@ -63,12 +70,26 @@ final class SiteViewTest extends TestCase {
     }
 
     /**
+     * Marks both the current menu item and its parent menu as active.
+     *
+     * @throws \Throwable
+     */
+    public function testActiveMenu(): void {
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
+        $route = $this->match($router, '/view/example');
+        $html = (string)$this->view()->render(new HtmlModel($route->params), $route, $router)->getBody();
+
+        self::assertStringContainsString('<button class="nav-link active" type="button" data-bs-toggle="menu"', $html);
+        self::assertStringContainsString('<a class="menu-item active" href="/view/example" aria-current="page">', $html);
+    }
+
+    /**
      * Renders the controller's QR data URI as a valid PNG source.
      *
      * @throws \Throwable
      */
     public function testItemQrImage(): void {
-        $router = new Router([MainController::class, UserController::class]);
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
         $route = $this->match($router, '/view/example');
         $controller = new \ReflectionClass(MainController::class)->newInstanceWithoutConstructor();
         $response = $this->view()->render($controller->viewTask($route->params), $route, $router);
@@ -82,7 +103,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testResponseMetadata(): void {
-        $router = new Router([MainController::class, UserController::class]);
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
         $model = new HtmlModel(variables: [''], options: ['status' => 404, 'headers' => ['X-Test' => 'retained']]);
         $response = $this->view()->render($model, $this->match($router, '/'), $router);
         self::assertSame(404, $response->getStatusCode());
@@ -96,7 +117,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testStandaloneModel(): void {
-        $router = new Router([MainController::class, UserController::class]);
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
         $model = new HtmlModel(options: ['template' => 'Main/home', 'useLayout' => false, 'headers' => ['X-Test' => 'retained']]);
         $response = $this->view()->render($model, $this->match($router, '/'), $router);
 
@@ -112,7 +133,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testRedirect(): void {
-        $router = new Router([MainController::class, UserController::class]);
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
         $model = new HtmlModel(options: ['template' => 'missing', 'headers' => ['Location' => '/'], 'useLayout' => false]);
         $response = $this->view()->render($model, $this->match($router, '/login'), $router);
 

@@ -36,3 +36,4 @@ More of a wish or brain fart list than an actual TODO list. Either way it is a p
 include::./release/0.0.0.adoc[leveloffset=+1]
 include::./release/0.1.0.adoc[leveloffset=+1]
 include::./release/0.2.0.adoc[leveloffset=+1]
+include::./release/0.3.0.adoc[leveloffset=+1]

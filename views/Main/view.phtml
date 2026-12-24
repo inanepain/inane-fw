@@ -12,7 +12,7 @@ use Inane\View\HtmlView;
  */
 
 ?>
-<quick-header textalign='left' colour='purple' left='0' underline linecolour='blueviolet' linewidth='90%' linealign='right' size='36'>Item: <?=$this->escape($item)?></quick-header>
+<quick-header top="1" textalign='left' colour='purple' left='0' underline linecolour='blueviolet' linewidth='90%' linealign='right' size='36'>Item: <?=$this->escape($item)?></quick-header>
 <?php if (($image ?? '') !== ''): ?>
     <img width="300" src="<?=$this->escape($image)?>" alt="<?=$this->escape($item)?>">
 <?php else: ?>

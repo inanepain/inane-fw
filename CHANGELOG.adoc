@@ -96,3 +96,13 @@ More of a wish or brain fart list than an actual TODO list. Either way it is a p
 * web routes are restricted by role using `inanepain/acl`, configured in `config/autoload/app.acl.global.php`
 
 :leveloffset!:
+:leveloffset: +1
+
+= 0.3.0 (2026 Dec 24)
+:revnumber: 0.3.0
+:revdate: 2026-12-24
+
+* site navigation uses a responsive Bootstrap navbar: a drawer on narrow screens and a menu for the View pages
+* add a Developer menu with the JSON and text response pages
+
+:leveloffset!:
