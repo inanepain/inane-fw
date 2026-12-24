@@ -239,6 +239,12 @@ final class SiteView {
                 ],
             ],
             [
+                'name'    => 'Profile',
+                'route'   => 'profile',
+                'params'  => [],
+                'session' => true,
+            ],
+            [
                 'name'    => 'Logout',
                 'route'   => 'logout',
                 'params'  => [],

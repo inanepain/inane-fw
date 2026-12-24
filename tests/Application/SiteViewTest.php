@@ -11,6 +11,7 @@ use Inane\View\Renderer\PhpRenderer;
 use Inane\View\ViewManager;
 use Knot\Application\SiteView;
 use Knot\Web\MainController;
+use Knot\Web\UserController;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -23,7 +24,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testNestedHome(): void {
-        $router = new Router([MainController::class]);
+        $router = new Router([MainController::class, UserController::class]);
         $route = $this->match($router, '/');
         $model = new HtmlModel(['developer' => '<script>bad</script>']);
         $view = $this->view();
@@ -52,7 +53,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testRoutePages(): void {
-        $router = new Router([MainController::class]);
+        $router = new Router([MainController::class, UserController::class]);
         foreach (['/view/example', '/session', '/logout'] as $path) {
             $route = $this->match($router, $path);
             $response = $this->view()->render(new HtmlModel($route->params), $route, $router);
@@ -67,7 +68,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testItemQrImage(): void {
-        $router = new Router([MainController::class]);
+        $router = new Router([MainController::class, UserController::class]);
         $route = $this->match($router, '/view/example');
         $controller = new \ReflectionClass(MainController::class)->newInstanceWithoutConstructor();
         $response = $this->view()->render($controller->viewTask($route->params), $route, $router);
@@ -81,7 +82,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testResponseMetadata(): void {
-        $router = new Router([MainController::class]);
+        $router = new Router([MainController::class, UserController::class]);
         $model = new HtmlModel(variables: [''], options: ['status' => 404, 'headers' => ['X-Test' => 'retained']]);
         $response = $this->view()->render($model, $this->match($router, '/'), $router);
         self::assertSame(404, $response->getStatusCode());
@@ -95,7 +96,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testStandaloneModel(): void {
-        $router = new Router([MainController::class]);
+        $router = new Router([MainController::class, UserController::class]);
         $model = new HtmlModel(options: ['template' => 'Main/home', 'useLayout' => false, 'headers' => ['X-Test' => 'retained']]);
         $response = $this->view()->render($model, $this->match($router, '/'), $router);
 
@@ -111,7 +112,7 @@ final class SiteViewTest extends TestCase {
      * @throws \Throwable
      */
     public function testRedirect(): void {
-        $router = new Router([MainController::class]);
+        $router = new Router([MainController::class, UserController::class]);
         $model = new HtmlModel(options: ['template' => 'missing', 'headers' => ['Location' => '/'], 'useLayout' => false]);
         $response = $this->view()->render($model, $this->match($router, '/login/demo'), $router);
 

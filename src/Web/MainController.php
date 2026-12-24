@@ -28,16 +28,12 @@ use Inane\Http\{
 use Inane\Mvc\AbstractController;
 use Inane\QR\QRObject;
 use Inane\Routing\Route;
-use Inane\Session\SessionManager;
 use Inane\Stdlib\Exception\RuntimeException;
 use Inane\Stdlib\Json;
 use Inane\View\Model\HtmlModel;
 use Inane\View\Model\JsonModel;
-use Knot\Db\Entity\User;
-use Knot\Db\Table\UsersTable;
 use Knot\Session\UserSession;
 
-use function array_first;
 use function dirname;
 use function implode;
 use function is_file;
@@ -46,6 +42,8 @@ use function preg_match;
 use function rawurlencode;
 
 class MainController extends AbstractController {
+    use IdentifiesUser;
+
     /**
      * Initialises the necessary settings or configurations required for the method's operation.
      *
@@ -55,10 +53,6 @@ class MainController extends AbstractController {
      */
     protected function initialise(): void {
 //        UsersTable::$db = $this->serviceManager->get(Adapter::class);
-    }
-
-    protected function getIdentity(): ?User {
-        return UserSession::has('uid') ? $this->serviceManager->get(UsersTable::class)->fetch(UserSession::get('uid')) : null;
     }
 
     /**
@@ -197,61 +191,6 @@ class MainController extends AbstractController {
         $data = Json::decode($body);
         $data['time'] = time();
         return new JsonModel($data);
-    }
-
-    /**
-     * Looks up a demo user and redirects after login.
-     *
-     * @param array<string, mixed> $params Arbitrary matched route parameters.
-     *
-     * @return HtmlModel|Response
-     *
-     * @throws \Throwable If the database or session operation fails.
-     */
-    #[Route(path: '/login/{username}', name: 'login', extra: [
-        'label' => 'Login',
-        'title' => 'Login'
-    ])]
-    public function loginTask(array $params): HtmlModel|Response {
-        $v = new Response(body: '', status: 302, headers: ['Location' => '/']);
-        if (UserSession::has('uid')) return $v;
-
-        if (!$this->serviceManager->getConfig()->get('db')) return new HtmlModel(
-            ['username' => (string)$params['username'], 'message' => 'Configure a database to use demo login.'],
-            ['status' => 503],
-        );
-
-        // Login creates a cookie for session remember me
-        if ($u = $this->serviceManager->get(UsersTable::class)->find(['username', $params['username']])) {
-            $u = array_first($u);
-            // SessionManager::enableRememberMe();
-            UserSession::set('uid', $u->id);
-            UserSession::flash('notice', "Welcome $u->name!");
-
-            return $v;
-        }
-
-        return new HtmlModel(['username' => (string)$params['username'], 'message' => 'No matching demo user was found.'], ['status' => 404]);
-    }
-
-    /**
-     * Ends the current session.
-     *
-     * @param array<string, mixed> $params Arbitrary matched route parameters.
-     *
-     * @return HtmlModel
-     *
-     * @throws RuntimeException
-     */
-    #[Route(path: '/logout', name: 'logout', extra: [
-        'label' => 'Logout',
-        'title' => 'Logout'
-    ])]
-    public function logoutTask(array $params): HtmlModel {
-        // Logout clears everything (including persistent cookie)
-        SessionManager::destroy();
-
-        return new HtmlModel();
     }
 
     /**

@@ -8,6 +8,7 @@ use Inane\Acl\Acl;
 use Inane\Config\Config;
 use Inane\Routing\Route;
 use Knot\Web\MainController;
+use Knot\Web\UserController;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
@@ -23,7 +24,7 @@ final class AclConfigTest extends TestCase {
     public function testAccessMatrix(): void {
         $acl = $this->acl();
         $open = ['home', 'view', 'session', 'info', 'new', 'login', 'logout'];
-        $protected = ['view.item', 'widgets'];
+        $protected = ['view.item', 'widgets', 'profile'];
         $adminOnly = ['download', 'download-qsp'];
 
         foreach ($open as $route)
@@ -49,11 +50,12 @@ final class AclConfigTest extends TestCase {
      */
     public function testEveryRouteIsRegistered(): void {
         $acl = $this->acl();
-        foreach (new ReflectionClass(MainController::class)->getMethods() as $method)
-            foreach ($method->getAttributes(Route::class) as $attribute) {
-                $name = $attribute->newInstance()->getName();
-                self::assertTrue($acl->hasResource($name), $name);
-            }
+        foreach ([MainController::class, UserController::class] as $controller)
+            foreach (new ReflectionClass($controller)->getMethods() as $method)
+                foreach ($method->getAttributes(Route::class) as $attribute) {
+                    $name = $attribute->newInstance()->getName();
+                    self::assertTrue($acl->hasResource($name), $name);
+                }
     }
 
     /**

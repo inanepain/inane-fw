@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+/** @var HtmlView $this */
+/** @var string $name */
+/** @var string $username */
+/** @var string $email */
+/** @var string $role */
+/** @var string $groups */
+
+use Inane\View\HtmlView;
+
+?>
+<quick-header textalign='left' colour='purple' left='0' underline linecolour='blueviolet' linewidth='90%' linealign='right' size='36'>Profile</quick-header>
+<dl>
+    <dt>Name</dt>
+    <dd><?=$this->escape($name)?></dd>
+    <dt>Username</dt>
+    <dd><?=$this->escape($username)?></dd>
+    <dt>Email</dt>
+    <dd><?=$this->escape($email)?></dd>
+    <dt>Role</dt>
+    <dd><?=$this->escape($role)?></dd>
+    <dt>Groups</dt>
+    <dd><?=$this->escape($groups)?></dd>
+</dl>

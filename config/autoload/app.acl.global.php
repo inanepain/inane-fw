@@ -51,6 +51,7 @@ $guestRoutes = [
 $userRoutes = [
     'view.item',
     'widgets',
+    'profile',
 ];
 $adminRoutes = [
     'download',
