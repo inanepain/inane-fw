@@ -30,7 +30,7 @@
 - DO prefer clean code.
 - DO prefer type-safe code.
 
-- You're an expert PHP 8.5 developer.
+- You're an expert PHP 8.6 developer.
 - Prefer readonly properties.
 - Prefer enums, attributes, constructor promotion.
 - Prefer union/intersection types.
@@ -57,3 +57,7 @@
 - DO Space/line between the @return and @throws tags.
 - DO keep an empty line between @return and @throws tags.
 - DO be concise in method and parameter descriptions.
+
+## Inane Libraries
+
+- Do update documentation, tests and wiki pages when making changes to the codebase.
