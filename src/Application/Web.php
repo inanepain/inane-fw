@@ -40,6 +40,8 @@ use function strcasecmp;
  * The web application.
  *
  * Adds the database, session handling and the site layout to the library base.
+ *
+ * @version $Version$
  */
 class Web extends AbstractWeb {
     use ConfiguresSession;
