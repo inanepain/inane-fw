@@ -118,6 +118,7 @@ class UserController extends AbstractController {
             'username'   => $user->username,
             'email'      => $user->email,
             'department' => $user->department->name,
+            'departmentDesc' => $user->department->desc,
             'role'       => $user->role->value,
             'groups'     => implode(', ', $user->groups),
         ]);

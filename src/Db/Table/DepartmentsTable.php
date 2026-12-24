@@ -41,6 +41,7 @@ class DepartmentsTable extends AbstractTable {
     protected array $columns = [
         'id' => null,
         'name' => '',
+        'desc' => '',
     ];
     protected(set) string $primaryId = 'id';
     protected string $entityClass = Department::class;

@@ -38,12 +38,8 @@ class Department extends AbstractEntity {
     protected array $data = [
         'id' => null,
         'name' => '',
+        'desc' => '',
     ];
-
-    /**
-     * @var string The description, read only from the database as `desc` is an SQL keyword and is not saved.
-     */
-    public string $desc = '';
 
     /**
      * @var int|null The id of the user.
@@ -60,8 +56,36 @@ class Department extends AbstractEntity {
      */
     public string $name {
         get => $this->data[__PROPERTY__];
-        set(string $value) {
+        set {
             $this->data[__PROPERTY__] = $value;
         }
+    }
+
+    /**
+     * @var string The description, read only from the database as `desc` is an SQL keyword and is not saved.
+     */
+    public string $desc {
+        get => $this->data[__PROPERTY__];
+        set {
+            $this->data[__PROPERTY__] = $value;
+        }
+    }
+
+    /**
+     * Retrieves a department by its id, including the description.
+     *
+     * @param int|string $id The id of the department.
+     *
+     * @return bool True if found.
+     *
+     * @throws \Throwable If the database operation fails.
+     */
+    public function fetch(int|string $id): bool {
+        $result = $this->dataTable->fetch($id);
+        if ($result === false) return false;
+
+        $this->updateData($result->toArray());
+
+        return true;
     }
 }

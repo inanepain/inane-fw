@@ -6,6 +6,7 @@ declare(strict_types=1);
 /** @var string $username */
 /** @var string $email */
 /** @var string $department */
+/** @var string $departmentDesc */
 /** @var string $role */
 /** @var string $groups */
 
@@ -21,7 +22,7 @@ use Inane\View\HtmlView;
     <dt>Email</dt>
     <dd><?=$this->escape($email)?></dd>
     <dt>Department</dt>
-    <dd><?=$this->escape($department)?></dd>
+    <dd><popup-info label="<?=$this->escape($department)?>" text="<?=$this->escape($departmentDesc)?>"><?=$this->escape($department)?></popup-info></dd>
     <dt>Role</dt>
     <dd><?=$this->escape($role)?></dd>
     <dt>Groups</dt>

@@ -71,4 +71,19 @@ final class UserDepartmentTest extends TestCase {
 
         new User(['iddepartment' => 9])->department;
     }
+
+    /**
+     * Fetching into a department reads its description.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testFetchDescription(): void {
+        DepartmentsTable::$db->getDriver()->exec("UPDATE departments SET \"desc\" = 'Sells' WHERE id = 2");
+        $department = new Department();
+
+        self::assertTrue($department->fetch(2));
+        self::assertSame('Sells', $department->desc);
+    }
 }
