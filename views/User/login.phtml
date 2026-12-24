@@ -5,30 +5,11 @@ declare(strict_types=1);
 /** @var string $message */
 /** @var string $csrf */
 
-use Inane\View\Helper\{
-    Button,
-    Form,
-    Input,
-    Label};
 use Inane\View\HtmlView;
-
-// The helpers escape their own values.
-$form = Form::post('/login', ['class' => 'login'])
-    ->add(
-        Input::hidden('csrf', $csrf),
-        Label::forField('username', 'Username'),
-        Input::text('username', $username, ['autocomplete' => 'username', 'required' => true, 'autofocus' => $username === '']),
-        Label::forField('password', 'Password'),
-        Input::password('password', ['autocomplete' => 'current-password', 'required' => true, 'autofocus' => $username !== '']),
-        Button::submit('Log in'),
-    )
-    ->close()
-;
 
 ?>
 <quick-header textalign='left' colour='purple' left='0' underline linecolour='blueviolet' linewidth='90%' linealign='right' size='36'>Login</quick-header>
 <?php if ($message !== ''): ?>
     <p class="notice" role="alert"><?=$this->escape($message)?></p>
 <?php endif; ?>
-<?=$form?>
-
+<?=$this->renderPartial('partials/login', ['username' => $username, 'csrf' => $csrf])?>
