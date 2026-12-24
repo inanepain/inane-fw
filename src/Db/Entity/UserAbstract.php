@@ -122,6 +122,18 @@ class UserAbstract extends AbstractEntity {
     }
 
     /**
+     * @var UserRole The role of the user.
+     *
+     * FIX: User crashes on empty role stored in DB.
+     */
+    public UserRole $role {
+        get => UserRole::from($this->data[__PROPERTY__]);
+        set(UserRole|string $value) {
+            $this->data[__PROPERTY__] = ($value instanceof UserRole ? $value : UserRole::from($value))->value;
+        }
+    }
+
+    /**
      * @var string|array The groups of the user.
      */
     public string|array $groups {
@@ -135,15 +147,5 @@ class UserAbstract extends AbstractEntity {
     public int $rank {
         get => $this->data[__PROPERTY__];
         set => $this->data[__PROPERTY__] = $value;
-    }
-
-    /**
-     * @var UserRole The role of the user.
-     */
-    public UserRole $role {
-        get => UserRole::from($this->data[__PROPERTY__]);
-        set(UserRole|string $value) {
-            $this->data[__PROPERTY__] = ($value instanceof UserRole ? $value : UserRole::from($value))->value;
-        }
     }
 }

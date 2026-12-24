@@ -23,7 +23,8 @@ final class AclConfigTest extends TestCase {
     public function testAccessMatrix(): void {
         $acl = $this->acl();
         $open = ['home', 'view', 'session', 'info', 'new', 'login', 'logout'];
-        $protected = ['view.item', 'widgets', 'download', 'download-qsp'];
+        $protected = ['view.item', 'widgets'];
+        $adminOnly = ['download', 'download-qsp'];
 
         foreach ($open as $route)
             foreach (['guest', 'user', 'admin'] as $role) self::assertTrue($acl->isAllowed($role, $route, 'access'), "$role: $route");
@@ -31,6 +32,12 @@ final class AclConfigTest extends TestCase {
         foreach ($protected as $route) {
             self::assertFalse($acl->isAllowed('guest', $route, 'access'), "guest: $route");
             self::assertTrue($acl->isAllowed('user', $route, 'access'), "user: $route");
+            self::assertTrue($acl->isAllowed('admin', $route, 'access'), "admin: $route");
+        }
+
+        foreach ($adminOnly as $route) {
+            self::assertFalse($acl->isAllowed('guest', $route, 'access'), "guest: $route");
+            self::assertFalse($acl->isAllowed('user', $route, 'access'), "user: $route");
             self::assertTrue($acl->isAllowed('admin', $route, 'access'), "admin: $route");
         }
     }

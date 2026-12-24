@@ -36,7 +36,7 @@ return [
 	'router' => [
 		'splitQuerystring' => true,
 		'home' => 'home',
-		// 'refresh' keeps the 404/403 status, 'redirect' sends a 302.
+		// 'refresh' keeps the 404/403 status, 'redirect' sends a 303.
 		'onError' => 'refresh',
 		'controller' => [
 			'glob' => 'src/*/*Controller.php',
