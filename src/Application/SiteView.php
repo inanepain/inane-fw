@@ -23,6 +23,7 @@ declare(strict_types = 1);
 
 namespace Knot\Application;
 
+use Closure;
 use Inane\Http\Response;
 use Inane\Routing\RouteMatch;
 use Inane\Routing\Router;
@@ -55,12 +56,13 @@ final class SiteView {
     /**
      * Configures the renderer and layout template.
      *
-     * @param ViewManager $manager Nested model renderer.
-     * @param string      $layout  Layout template.
+     * @param ViewManager  $manager   Nested model renderer.
+     * @param string       $layout    Layout template.
+     * @param Closure|null $isAllowed Tests access to a route name, null shows every link.
      *
      * @throws TypeError
      */
-    public function __construct(private ViewManager $manager, private string $layout) {
+    public function __construct(private ViewManager $manager, private string $layout, private readonly ?Closure $isAllowed = null) {
 
     }
 
@@ -162,10 +164,10 @@ final class SiteView {
      */
     protected function renderMenu(array $pages, Router $router, array &$menuItems = []): array {
         foreach($pages as $page) {
-            if ($page['session'] === null || $page['session'] === $this->isSession) {
+            if (!isset($page['session']) || $page['session'] === $this->isSession) {
                 if (!empty($children = $page['children'] ?? [])) {
                     $this->renderMenu($children, $router, $menuItems);
-                } else {
+                } elseif ($this->isAllowed === null || ($this->isAllowed)($page['route'])) {
                     $routeItem = $router->getRoute($page['route']);
                     if ($routeItem === null) {
                         throw new InvalidArgumentException("Invalid route name: {$page['route']}");
@@ -199,24 +201,20 @@ final class SiteView {
                 'name'    => 'Home',
                 'route'   => 'home',
                 'params'  => [],
-                'session' => null,
             ],
             [
                 'name'    => 'Widgets',
                 'route'   => 'widgets',
                 'params'  => [],
-                'session' => true,
             ],[
                 'name'    => 'Download',
                 'route'   => 'download',
                 'params'  => [],
-                'session' => true,
             ],
             [
                 'name'    => 'Download QSP',
                 'route'   => 'download-qsp',
                 'params'  => [],
-                'session' => true,
             ],
             [
                 'name'     => 'View',
@@ -227,22 +225,18 @@ final class SiteView {
                         'name'    => 'Example',
                         'route'   => 'view.item',
                         'params'  => ['item' => 'example'],
-                        'session' => true,
                     ],
                     [
                         'name'    => 'Tiger',
                         'route'   => 'view.item',
                         'params'  => ['item' => 'tiger'],
-                        'session' => true,
                     ],
                     [
                         'name'    => 'Panther',
                         'route'   => 'view.item',
                         'params'  => ['item' => 'panther'],
-                        'session' => true,
                     ],
                 ],
-                'session'  => true,
             ],
             [
                 'name'    => 'Logout',
@@ -260,6 +254,12 @@ final class SiteView {
                 'name'    => 'Login',
                 'route'   => 'login',
                 'params'  => ['username' => 'philip'],
+                'session' => false,
+            ],
+            [
+                'name'    => 'Login (Nicole)',
+                'route'   => 'login',
+                'params'  => ['username' => 'nicole'],
                 'session' => false,
             ],
         ];

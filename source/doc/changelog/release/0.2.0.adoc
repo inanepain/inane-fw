@@ -13,3 +13,4 @@
 ** configurable stats: fixed stats gate actions, regenerative stats are worn down and recover over play time
 ** multi-step walks: an exit's `transition` walks a reusable wallpaper scene for a number of steps, with per-step text, turning back, and save and resume mid-walk
 * users have a `role` (`user` or `admin`) which now decides admin access, replacing the `admin` group; apply `source/database/inane-fw/migrations/add_users_role.sql` to existing databases
+* web routes are restricted by role using `inanepain/acl`, configured in `config/autoload/app.acl.global.php`
