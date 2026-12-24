@@ -79,8 +79,6 @@ class UserDTO extends AbstractHydratable {
     ) {}
 }
 
-\Inane\Dumper\Dumper::$showRunkit7SupportMessage = false;
-
 // Hydrate from database row (snake_case keys)
 $user = UserDTO::hydrate([
     'id'         => 'usr_123',

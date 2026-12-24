@@ -37,9 +37,6 @@ if (file_exists(getcwd() . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR 
 
 require_once $autoload;
 
-const INANE_DUMPER_HIDE_RUNKIT7 = true;
-//\Inane\Dumper\Dumper::$showRunkit7SupportMessage = false;
-
 /**
  *
  */
