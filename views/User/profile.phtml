@@ -10,6 +10,7 @@ declare(strict_types=1);
 /** @var string $role */
 /** @var string $groups */
 
+use Inane\View\Helper\Email;
 use Inane\View\HtmlView;
 
 ?>
@@ -20,7 +21,7 @@ use Inane\View\HtmlView;
     <dt>Username</dt>
     <dd><?=$this->escape($username)?></dd>
     <dt>Email</dt>
-    <dd><?=$this->escape($email)?></dd>
+    <dd><?=Email::link($email)?></dd>
     <dt>Department</dt>
     <dd><popup-info label="<?=$this->escape($department)?>" text="<?=$this->escape($departmentDesc)?>"><?=$this->escape($department)?></popup-info></dd>
     <dt>Role</dt>
