@@ -14,6 +14,7 @@
     "autoload": {
         "psr-4": {
             "Knot\\": "src/",
+            "Inane\\Acl\\": "lib/inanepain/acl/src/",
             "Inane\\Auth\\": "lib/inanepain/auth/src/",
             "Inane\\Cache\\": "lib/inanepain/cache/src/",
             "Inane\\Cli\\": "lib/inanepain/cli/src/",
@@ -54,6 +55,7 @@
             "Inane\\Stdlib\\": "source/lib/stdlib/src/",
             "Inane\\View\\": "source/lib/view/src/",
             "Test\\View\\Helper\\": "source/lib/view/tests/",
+            "Inane\\Acl\\Tests\\": "lib/inanepain/acl/tests/",
             "Inane\\Auth\\Tests\\": "lib/inanepain/auth/tests/",
             "Inane\\Cache\\Tests\\": "lib/inanepain/cache/tests/",
             "Inane\\Cli\\Tests\\": "lib/inanepain/cli/tests/",

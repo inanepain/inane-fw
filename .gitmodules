@@ -90,3 +90,6 @@
 	path = lib/inanepain/mvc
 	url = http://blackbetty.local:3000/inanepain/mvc.git
 	branch = develop
+[submodule "lib/inanepain/acl"]
+	path = lib/inanepain/acl
+	url = https://inanepain@github.com/inanepain/acl.git

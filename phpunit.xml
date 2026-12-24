@@ -20,6 +20,7 @@
     <!-- Define a single aggregate testsuite that points to module test directories -->
     <testsuites>
         <testsuite name="Inane Framework Aggregate Suite">
+            <directory suffix="Test.php">lib/inanepain/acl/tests</directory>
             <directory suffix="Test.php">lib/inanepain/auth/tests</directory>
             <directory suffix="Test.php">lib/inanepain/cache/tests</directory>
             <directory suffix="Test.php">lib/inanepain/cli/tests</directory>
@@ -47,6 +48,7 @@
     <!-- Source directories for coverage analysis -->
     <source>
         <include>
+            <directory suffix=".php">lib/inanepain/acl/src</directory>
             <directory suffix=".php">lib/inanepain/auth/src</directory>
             <directory suffix=".php">lib/inanepain/cache/src</directory>
             <directory suffix=".php">lib/inanepain/cli/src</directory>
