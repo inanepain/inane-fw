@@ -1,0 +1,30 @@
+= TODO
+
+// .Problem Table
+// |===
+// |Library |Problem
+//
+// |`session` |The inactivity timeout never fires with default settings, and `enableRememberMe()` doesn't change the cookie lifetime.
+// |`crypt` |The "passphrase too short" exception message includes the passphrase.
+// |`console` |Commands with two or more positional arguments get duplicated values, so `deploy:app production develop` throws a `TypeError`.
+// |`id-forge` |ULID generation always throws, Base32 doesn't survive a round trip and `UUIDTool::v7()` timestamps are wrong.
+// |`servicemanager` |`new ServiceManager()` fails on first use.
+// |`mvc` |A returned model's status and headers are dropped, so `JsonModel` is sent as `text/html`.
+// |`routing` |`Router::match()` ignores `baseURI`.
+// |`http` |`Request::getAccept()` always returns `text/html`, and `getBandwidth()` divides by zero on unthrottled downloads.
+// |`datetime` |`format()` with `SYMBOL_CHAR` reports 2 minutes as 2 months.
+// |`file` |`remove()` always returns `false`, and `getHumanSize()` gives wrong results for small files.
+// |===
+
+== Issues
+
+- [ ] `servicemanager`: `new ServiceManager()` fails on first use.
+- [ ] `mvc`: A returned model's status and headers are dropped, so `JsonModel` is sent as `text/html`.
+- [ ] `routing`: `Router::match()` ignores `baseURI`.
+- [ ] `http`:
+    * [ ] `Request::getAccept()` Always returns `text/html`
+    * [ ] `getBandwidth()` Divides by zero on unthrottled downloads.
+- [ ] `datetime`: `format()` with `SYMBOL_CHAR` reports 2 minutes as 2 months.
+- [ ] `file`:
+    * [ ] `remove()` Always returns `false`
+    * [ ] `getHumanSize()` Gives wrong results for small files.
