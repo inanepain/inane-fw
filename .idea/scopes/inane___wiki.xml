@@ -1,0 +1,3 @@
+<component name="DependencyValidationManager">
+  <scope name="inane &amp; wiki" pattern="file[inane-fw]:lib/inanepain//*||file[inane-fw]:source/wiki//*" />
+</component>
