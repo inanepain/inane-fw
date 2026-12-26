@@ -37,7 +37,7 @@ use Inane\View\HtmlView;
 <body>
 <?=$this->header?>
 <?php if ($notice !== ''): ?>
-    <div class='alert theme-info mx-auto p-3 mt-3' role='alert'><?=$this->escape($notice)?><button type='button' class='btn-close ms-auto' data-bs-dismiss='alert' aria-label='Close'></button></div>
+    <?= \Inane\View\Helper\Alert::message(message: $notice, showClose: true, classes: 'p-3 mt-3') ?>
 <?php endif; ?>
 <main id="content" class="container">
     <?=$this->content?>
