@@ -5,7 +5,7 @@
  *
  * Raised when a save file can not be written, read or matched to the game.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

@@ -5,7 +5,7 @@
  *
  * A specific object in the game, an instance of a type.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

@@ -5,7 +5,7 @@
  *
  * Defines the properties, actions and responses shared by a group of items.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

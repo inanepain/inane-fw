@@ -5,7 +5,7 @@
  *
  * An item the player must hold, or have given away, to enter a scene or take a choice.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

@@ -5,7 +5,7 @@
  *
  * Raised when a game config is missing, malformed or invalid.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

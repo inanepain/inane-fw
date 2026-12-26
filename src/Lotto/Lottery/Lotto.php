@@ -9,7 +9,7 @@
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author Philip Michael Raab<philip@cathedral.co.za>
  * @package inanepain\lotto
@@ -51,7 +51,7 @@ use const PHP_EOL;
  * It provides methods for adding tickets, filtering tickets, displaying active or expired tickets,
  * and converting the object state to a string representation.
  *
- * @version 0.1.0
+ * @version $Version$
  */
 class Lotto implements Stringable {
     use ConfigAwareTrait;

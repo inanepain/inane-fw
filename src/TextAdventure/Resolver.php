@@ -5,7 +5,7 @@
  *
  * Looks up what references in scripts mean: item first, then its type.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

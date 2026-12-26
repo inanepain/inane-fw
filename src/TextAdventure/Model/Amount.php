@@ -5,7 +5,7 @@
  *
  * A stat strength on an action: a fixed number, a random range, or the acting item's own value.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

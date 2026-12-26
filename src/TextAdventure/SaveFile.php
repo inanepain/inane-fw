@@ -5,7 +5,7 @@
  *
  * Stores and restores a play-through as JSON.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

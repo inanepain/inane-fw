@@ -11,7 +11,7 @@ declare(strict_types = 1);
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author   Philip Michael Raab <philip@cathedral.co.za>
  * @package  inanepain\rebecca

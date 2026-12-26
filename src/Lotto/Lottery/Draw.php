@@ -9,7 +9,7 @@
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author Philip Michael Raab<philip@cathedral.co.za>
  * @package inanepain\lotto
@@ -39,7 +39,7 @@ use function str_replace;
  * This class encapsulates details of a draw, including the draw number, date, day,
  * placement, winnings, and associated lottery type.
  *
- * @version 0.1.0
+ * @version $Version$
  */
 class Draw implements Stringable {
     /**

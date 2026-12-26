@@ -34,6 +34,8 @@
       <w>pclose</w>
       <w>pecl</w>
       <w>popen</w>
+      <w>popupinfo</w>
+      <w>quickheader</w>
       <w>rebecca</w>
       <w>ripemd</w>
       <w>runkit</w>
@@ -44,6 +46,8 @@
       <w>skipfirst</w>
       <w>snowflakeid</w>
       <w>strval</w>
+      <w>textset</w>
+      <w>toggleswitch</w>
       <w>tput</w>
       <w>ulid</w>
       <w>xdigit</w>

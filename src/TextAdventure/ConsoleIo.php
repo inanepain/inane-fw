@@ -5,7 +5,7 @@
  *
  * Plays the game on STDIN and STDOUT, with colour and a live countdown.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

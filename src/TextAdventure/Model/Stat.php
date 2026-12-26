@@ -5,7 +5,7 @@
  *
  * Definition of a stat that types, items and actions can use.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

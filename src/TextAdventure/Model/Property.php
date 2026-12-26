@@ -5,7 +5,7 @@
  *
  * A property of a type with its accepted values.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

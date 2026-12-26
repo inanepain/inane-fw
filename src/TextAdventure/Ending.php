@@ -5,7 +5,7 @@
  *
  * How a scene ends the game.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

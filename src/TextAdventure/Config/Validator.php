@@ -5,7 +5,7 @@
  *
  * Structural checks run on every game load.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

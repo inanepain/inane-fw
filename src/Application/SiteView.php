@@ -9,7 +9,7 @@
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author   Philip Michael Raab <philip@cathedral.co.za>
  * @package  inanepain\fw
@@ -45,7 +45,7 @@ use TypeError;
  */
 final class SiteView {
     /**
-     * Checks and retrieves the session status, initializing it if not already set.
+     * Checks and retrieves the session status, initialising it if not already set.
      *
      * @return bool True if the session has a valid user ID, false otherwise.
      *
@@ -60,13 +60,11 @@ final class SiteView {
      *
      * @param ViewManager  $manager   Nested model renderer.
      * @param string       $layout    Layout template.
-     * @param Closure|null $isAllowed Tests access to a route name, null shows every link.
+     * @param null|Closure $isAllowed Tests access to a route name, null shows every link.
      *
      * @throws TypeError
      */
-    public function __construct(private ViewManager $manager, private string $layout, private readonly ?Closure $isAllowed = null) {
-
-    }
+    public function __construct(private readonly ViewManager $manager, private readonly string $layout, private readonly ?Closure $isAllowed = null) {}
 
     /**
      * Nested model renderer.
@@ -80,10 +78,10 @@ final class SiteView {
     /**
      * Renders a page whilst retaining its HTTP options and children.
      *
-     * @param ViewModelInterface $model Controller response model.
-     * @param RouteMatch $route  Matched controller route.
-     * @param Router     $router Router used to build navigation links.
-     * @param string     $notice Flash notice.
+     * @param ViewModelInterface $model  Controller response model.
+     * @param RouteMatch         $route  Matched controller route.
+     * @param Router             $router Router used to build navigation links.
+     * @param string             $notice Flash notice.
      *
      * @return Response
      *
@@ -100,6 +98,7 @@ final class SiteView {
         if (!$model instanceof HtmlModel) {
             $view = $this->manager->createView($model);
             if (!$response->hasHeader('Content-Type')) $response->addHeader('Content-Type', $view->contentType());
+
             return $response->setBody($view->render());
         }
 
@@ -166,13 +165,14 @@ final class SiteView {
      */
     protected function renderMenu(array $pages, Router $router, RouteMatch $route): array {
         $menuItems = [];
-        foreach ($pages as $page) {
+        foreach($pages as $page) {
             if (isset($page['session']) && $page['session'] !== $this->isSession) continue;
 
             if (!empty($page['children'])) {
                 $children = $this->renderMenu($page['children'], $router, $route);
                 if ($children !== []) $menuItems[] = [
                     'url'      => '',
+                    'class'    => $page['class'] ?? '',
                     'label'    => $page['name'],
                     'active'   => array_any($children, static fn(array $child): bool => $child['active']),
                     'children' => $children,
@@ -182,6 +182,7 @@ final class SiteView {
 
                 $menuItems[] = [
                     'url'      => $routeItem->getURL($page['params']),
+                    'class'    => $page['class'] ?? '',
                     'label'    => $page['label'] ?? $routeItem->property('label', $page['params']),
                     'active'   => $routeItem->active && $routeItem->hasParams() && $route->params === $page['params'],
                     'children' => [],
@@ -205,9 +206,9 @@ final class SiteView {
     private function navigation(Router $router, RouteMatch $route): array {
         $site = [
             [
-                'name'    => 'Home',
-                'route'   => 'home',
-                'params'  => [],
+                'name'   => 'Home',
+                'route'  => 'home',
+                'params' => [],
             ],
             [
                 'name'    => 'Profile',
@@ -216,9 +217,9 @@ final class SiteView {
                 'session' => true,
             ],
             [
-                'name'    => 'Widgets',
-                'route'   => 'widgets',
-                'params'  => [],
+                'name'   => 'Widgets',
+                'route'  => 'widgets',
+                'params' => [],
             ],
             [
                 'name'     => 'Downloads',
@@ -241,19 +242,19 @@ final class SiteView {
                 'params'   => [],
                 'children' => [
                     [
-                        'name'    => 'Example',
-                        'route'   => 'view.item',
-                        'params'  => ['item' => 'example'],
+                        'name'   => 'Example',
+                        'route'  => 'view.item',
+                        'params' => ['item' => 'example'],
                     ],
                     [
-                        'name'    => 'Tiger',
-                        'route'   => 'view.item',
-                        'params'  => ['item' => 'tiger'],
+                        'name'   => 'Tiger',
+                        'route'  => 'view.item',
+                        'params' => ['item' => 'tiger'],
                     ],
                     [
-                        'name'    => 'Panther',
-                        'route'   => 'view.item',
-                        'params'  => ['item' => 'panther'],
+                        'name'   => 'Panther',
+                        'route'  => 'view.item',
+                        'params' => ['item' => 'panther'],
                     ],
                 ],
             ],
@@ -275,6 +276,7 @@ final class SiteView {
             [
                 'name'    => 'Logout',
                 'route'   => 'logout',
+                'class'   => 'ms-auto',
                 'params'  => [],
                 'session' => true,
             ],
@@ -287,10 +289,12 @@ final class SiteView {
             [
                 'name'    => 'Login',
                 'route'   => 'login',
+                'class'   => 'ms-auto',
                 'params'  => [],
                 'session' => false,
             ],
         ];
+
         return $this->renderMenu($site, $router, $route);
     }
 }

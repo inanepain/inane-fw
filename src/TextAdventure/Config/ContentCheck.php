@@ -5,7 +5,7 @@
  *
  * Checks types, items, requirements and script references.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

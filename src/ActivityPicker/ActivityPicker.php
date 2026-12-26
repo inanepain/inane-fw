@@ -9,7 +9,7 @@
  *
  * $Date$
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @author   Philip Michael Raab <philip@cathedral.co.za>
  * @package  inanepain\inane-fw
@@ -47,7 +47,7 @@ use function random_int;
  * Starts with range 0-9, expands max to 99, then contracts min until complete.
  * Returns "RESET" and restarts after finishing the full progression.
  *
- * PHP version 8.5
+ * PHP version 8.6
  */
 class ActivityPicker implements MergeInterface {
     use MergeTrait;

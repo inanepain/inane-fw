@@ -5,7 +5,7 @@
  *
  * How a type or item reacts when an action is taken on it.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure

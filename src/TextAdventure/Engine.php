@@ -5,7 +5,7 @@
  *
  * Runs a loaded game: print the scene, offer choices, items and actions, move on.
  *
- * PHP version 8.5
+ * PHP version 8.6
  *
  * @package  inane-fw
  * @category text-adventure
