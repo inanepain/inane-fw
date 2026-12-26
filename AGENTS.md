@@ -30,7 +30,7 @@
 - DO prefer clean code.
 - DO prefer type-safe code.
 
-- You're an expert PHP 8.6 developer.
+- You’re an expert PHP 8.6 developer.
 - Prefer readonly properties.
 - Prefer enums, attributes, constructor promotion.
 - Prefer union/intersection types.
@@ -61,3 +61,4 @@
 ## Inane Libraries
 
 - Do update documentation, tests and wiki pages when making changes to the codebase.
+- Do update changelog with changes. Changelog `0.0.0` is used for current development version.
