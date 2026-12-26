@@ -70,6 +70,39 @@ final class SiteViewTest extends TestCase {
     }
 
     /**
+     * Resolves the remaining moved controller pages from the pages directory.
+     *
+     * @return void
+     *
+     * @throws \Throwable
+     */
+    public function testMovedControllerPages(): void {
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
+        $pages = [
+            ['/widgets', [], 'Widgets'],
+            ['/login', ['username' => 'Ada', 'message' => '', 'csrf' => 'token'], 'Login'],
+            ['/profile', [
+                'name' => 'Ada',
+                'username' => 'ada',
+                'email' => 'ada@example.test',
+                'department' => 'Engineering',
+                'departmentDesc' => 'Engineering team',
+                'role' => 'editor',
+                'groups' => 'users',
+            ], 'Profile'],
+        ];
+
+        foreach ($pages as [$path, $variables, $expected]) {
+            $route = $this->match($router, $path);
+            $response = $this->view()->render(new HtmlModel($variables), $route, $router);
+
+            self::assertStringContainsString($expected, (string)$response->getBody());
+        }
+
+        self::assertFileExists(dirname(__DIR__, 2) . '/views/pages/Main/info.phtml');
+    }
+
+    /**
      * Marks both the current menu item and its parent menu as active.
      *
      * @throws \Throwable
