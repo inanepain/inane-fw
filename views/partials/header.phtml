@@ -17,7 +17,7 @@ use Inane\View\HtmlView;
     <nav class="navbar lg:navbar-expand rounded" aria-label="Main navigation" data-bs-theme="light" style='background-color: #a5b4fc'>
         <div class="container-fluid">
             <div>
-                <a class="navbar-text" href="<?=$this->escape((string)$toggleUrl)?>" title="<?=$this->escape($toggleTitle)?>" style="text-decoration: none;"><?=$toggleIcon?></a>
+                <a class="navbar-text" href="<?=$this->escape($toggleUrl)?>" title="<?=$this->escape($toggleTitle)?>" style="text-decoration: none;"><?=$toggleIcon?></a>
                 <a class="navbar-brand" href="/"><?=$this->escape($siteName)?></a>
             </div>
             <button class="navbar-toggler border-0 bg-transparent" type="button" data-bs-toggle="drawer" data-bs-target="#siteNav" aria-controls="siteNav" aria-label="Toggle navigation">
@@ -29,7 +29,7 @@ use Inane\View\HtmlView;
                     <button class="btn-close" type="button" data-bs-dismiss="drawer" aria-label="Close"></button>
                 </div>
                 <div class="drawer-body">
-                    <ul class="navbar-nav"><?=$this->navigation?></ul>
+                    <ul class="navbar-nav flex-grow-1"><?=$this->navigation?></ul>
                 </div>
             </dialog>
         </div>

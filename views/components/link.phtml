@@ -4,6 +4,7 @@ declare(strict_types = 1);
 /** @var HtmlView $this */
 /** @var string $url */
 /** @var string $label */
+/** @var string $class */
 
 /** @var bool $active */
 /** @var list<array{url: string, label: string, active: bool}> $children */
@@ -11,7 +12,7 @@ declare(strict_types = 1);
 use Inane\View\HtmlView;
 
 ?>
-<li class="nav-item">
+<li class="nav-item<?=$class ? " $class" : ''?>">
 <?php if ($children !== []): ?>
     <?=$this->renderPartial('components/menu', ['label' => $label, 'active' => $active, 'children' => $children])?>
 <?php else: ?>
