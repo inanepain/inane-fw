@@ -13,6 +13,7 @@ Commonly used to store any sqlite databases or files to create / update any data
 == filesrv
 
 Files for client downloading.
+The site navigation groups the available downloads under a single Downloads menu.
 
 == lib
 

@@ -219,15 +219,21 @@ final class SiteView {
                 'name'    => 'Widgets',
                 'route'   => 'widgets',
                 'params'  => [],
-            ],[
-                'name'    => 'Download',
-                'route'   => 'download',
-                'params'  => [],
             ],
             [
-                'name'    => 'Download QSP',
-                'route'   => 'download-qsp',
-                'params'  => [],
+                'name'     => 'Downloads',
+                'children' => [
+                    [
+                        'name'   => 'Download',
+                        'route'  => 'download',
+                        'params' => [],
+                    ],
+                    [
+                        'name'   => 'Download QSP',
+                        'route'  => 'download-qsp',
+                        'params' => [],
+                    ],
+                ],
             ],
             [
                 'name'     => 'View',

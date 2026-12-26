@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Knot\Tests\Application;
 
+use Closure;
 use Inane\Http\Request;
 use Inane\Routing\RouteMatch;
 use Inane\Routing\Router;
@@ -52,6 +53,35 @@ final class SiteViewTest extends TestCase {
         self::assertStringNotContainsString('<script>bad</script>', $html);
         self::assertSame(['developer' => '<script>bad</script>'], $model->variables);
         self::assertSame($html, (string)$view->render(model: $model, route: $route, router: $router, notice: '<b>Welcome</b>')->getBody());
+    }
+
+    /**
+     * Groups download links and filters the dropdown by route access.
+     *
+     * @throws \Throwable
+     */
+    public function testDownloadsMenu(): void {
+        $router = new Router([MainController::class, UserController::class, DeveloperController::class]);
+        $route = $this->match($router, '/');
+
+        $html = (string)$this->view()->render(new HtmlModel(), $route, $router)->getBody();
+        self::assertSame(1, substr_count($html, '>Downloads ▾</button>'));
+        self::assertSame(1, preg_match('~>Downloads ▾</button>\s*<div class="menu">(.*?)</div>~s', $html, $matches));
+        $downloadsMenu = $matches[1] ?? '';
+        self::assertStringContainsString('href="/store/osx"', $downloadsMenu);
+        self::assertStringContainsString('href="/store/qsp"', $downloadsMenu);
+
+        $html = (string)$this->view(static fn(string $route): bool => $route !== 'download-qsp')
+            ->render(new HtmlModel(), $route, $router)->getBody();
+        self::assertStringContainsString('>Downloads ▾</button>', $html);
+        self::assertStringContainsString('href="/store/osx"', $html);
+        self::assertStringNotContainsString('href="/store/qsp"', $html);
+
+        $html = (string)$this->view(static fn(string $route): bool => !in_array($route, ['download', 'download-qsp'], true))
+            ->render(new HtmlModel(), $route, $router)->getBody();
+        self::assertStringNotContainsString('>Downloads ▾</button>', $html);
+        self::assertStringNotContainsString('href="/store/osx"', $html);
+        self::assertStringNotContainsString('href="/store/qsp"', $html);
     }
 
     /**
@@ -182,8 +212,8 @@ final class SiteViewTest extends TestCase {
      *
      * @throws \Throwable
      */
-    private function view(): SiteView {
-        return new SiteView(new ViewManager(new PhpRenderer(dirname(__DIR__, 2) . '/views')), 'layouts/site');
+    private function view(?Closure $isAllowed = null): SiteView {
+        return new SiteView(new ViewManager(new PhpRenderer(dirname(__DIR__, 2) . '/views')), 'layouts/site', $isAllowed);
     }
 
     /**
