@@ -1,5 +1,24 @@
 <?php
 
+/**
+ * inane-fw
+ *
+ * Inane Framework
+ *
+ * $Id$
+ *
+ * $Date$
+ *
+ * PHP version 8.6
+ *
+ * @author   Philip Michael Raab <philip@cathedral.co.za>
+ * @package  inanepain\inane-fw
+ * @category inane-fw
+ *
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
+ */
+
 declare(strict_types=1);
 
 namespace Knot\Session;
@@ -8,6 +27,8 @@ use InvalidArgumentException;
 
 /**
  * Short-lived state for a password-verified login.
+ *
+ * @version $Version$
  */
 final readonly class LoginChallenge {
     public const string SESSION_KEY = 'loginChallenge';
