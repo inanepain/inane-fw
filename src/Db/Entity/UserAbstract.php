@@ -47,7 +47,7 @@ class UserAbstract extends AbstractEntity {
         'iddepartment' => 1,
         'username' => '',
         'password' => '',
-        'token' => 'ACMBMBDI77UJJ7CLNYIE62GRMORS52PN',
+        'token' => null,
         'name' => '',
         'email' => '',
         'online' => 0,
@@ -102,9 +102,9 @@ class UserAbstract extends AbstractEntity {
     }
 
     /**
-     * @var string The token of the user.
+     * @var null|string The token of the user.
      */
-    public string $token {
+    public ?string $token {
         get => $this->data[__PROPERTY__];
         set => $this->data[__PROPERTY__] = $value;
     }
