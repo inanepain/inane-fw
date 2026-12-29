@@ -4,7 +4,8 @@
          colors="true"
          failOnRisky="true"
          failOnWarning="true"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd">
+         testdox="true"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/14.0/phpunit.xsd">
 
     <!--
         Global PHPUnit configuration for Inane Framework
@@ -17,7 +18,7 @@
     <coverage/>
 
     <!-- Aggregate tests directly (PHPUnit does not support including other XML configs) -->
-    <!-- Define a single aggregate testsuite that points to module test directories -->
+    <!-- Define a single aggregate testsuite that points to module test directories. -->
     <testsuites>
         <testsuite name="Inane Framework Aggregate Suite">
             <directory suffix="Test.php">lib/inanepain/acl/tests</directory>
@@ -32,6 +33,7 @@
             <directory suffix="Test.php">lib/inanepain/dumper/tests</directory>
             <directory suffix="Test.php">lib/inanepain/event/tests</directory>
             <directory suffix="Test.php">lib/inanepain/file/tests</directory>
+            <directory suffix="Test.php">lib/inanepain/http/tests</directory>
             <directory suffix="Test.php">lib/inanepain/id-forge/tests</directory>
             <directory suffix="Test.php">lib/inanepain/log/tests</directory>
             <directory suffix="Test.php">lib/inanepain/mvc/tests</directory>
@@ -39,10 +41,10 @@
             <directory suffix="Test.php">lib/inanepain/routing/tests</directory>
             <directory suffix="Test.php">lib/inanepain/servicemanager/tests</directory>
             <directory suffix="Test.php">lib/inanepain/session/tests</directory>
-            <directory suffix="Test.php">tests/Db</directory>
-            <directory suffix="Test.php">tests/TextAdventure</directory>
             <directory suffix="Test.php">lib/inanepain/stdlib/tests</directory>
             <directory suffix="Test.php">lib/inanepain/view/tests</directory>
+            <directory suffix="Test.php">tests/Db</directory>
+            <directory suffix="Test.php">tests/TextAdventure</directory>
         </testsuite>
     </testsuites>
 
@@ -61,6 +63,7 @@
             <directory suffix=".php">lib/inanepain/dumper/src</directory>
             <directory suffix=".php">lib/inanepain/event/src</directory>
             <directory suffix=".php">lib/inanepain/file/src</directory>
+            <directory suffix=".php">lib/inanepain/http/src</directory>
             <directory suffix=".php">lib/inanepain/id-forge/src</directory>
             <directory suffix=".php">lib/inanepain/log/src</directory>
             <directory suffix=".php">lib/inanepain/mvc/src</directory>

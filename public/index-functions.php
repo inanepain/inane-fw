@@ -21,7 +21,7 @@
 
 declare(strict_types = 1);
 
-if (!function_exists('is_whole_float')) {
+if (!function_exists('is_whole_number')) {
     /**
      * Checks if the given value is a whole number, even when provided as a float.
      *
@@ -29,8 +29,8 @@ if (!function_exists('is_whole_float')) {
      *
      * @return bool Returns true if the number is a whole number, otherwise false.
      */
-    function is_whole_float(int|float $value): bool {
-        return floor($value) === $value;
+    function is_whole_number(int|float $value): bool {
+        return is_int($value) || (is_finite($value) && floor($value) === $value);
     }
 }
 
