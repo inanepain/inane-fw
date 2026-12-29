@@ -37,9 +37,9 @@
 - Prefer first-class callables.
 - Avoid deprecated syntax.
 
-- The project is primarily written in PHP version 8.5.
-- Code should be compatible with PHP 8.5 features.
-- Code should target PHP 8.5 features.
+- The project is primarily written in PHP version 8.6.
+- Code should be compatible with PHP 8.6 features.
+- Code should target PHP 8.6 features.
 
 - DO Check for any debugging code that should not be released to production.
 - Do be concise in method and parameter descriptions.
