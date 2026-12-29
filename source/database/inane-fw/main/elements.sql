@@ -1,5 +1,5 @@
 CREATE TABLE elements (
-	element VARCHAR              NOT NULL
+	element TEXT(5)           NOT NULL
 		PRIMARY KEY,
-	symbol  VARCHAR,
-	traits  VARCHAR DEFAULT '[]' NOT NULL);
+	symbol  TEXT(8),
+	traits  JSON DEFAULT '[]' NOT NULL);

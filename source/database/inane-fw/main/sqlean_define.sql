@@ -1,5 +1,5 @@
 CREATE TABLE sqlean_define (
-	name VARCHAR
+	name TEXT
 		PRIMARY KEY,
-	type VARCHAR,
-	body VARCHAR);
+	type TEXT,
+	body TEXT);

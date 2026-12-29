@@ -1,10 +1,8 @@
 CREATE TABLE departments (
-	id     BIGINT             NOT NULL,
-	name   VARCHAR DEFAULT '' NOT NULL,
-	"desc" VARCHAR DEFAULT '' NOT NULL);
+	id   INTEGER         NOT NULL
+		PRIMARY KEY AUTOINCREMENT,
+	name TEXT DEFAULT "" NOT NULL,
+	desc TEXT DEFAULT "" NOT NULL);
 
 CREATE UNIQUE INDEX departments_id_IDX
 	ON departments (id);
-
-ALTER TABLE departments
-	ADD PRIMARY KEY (id);

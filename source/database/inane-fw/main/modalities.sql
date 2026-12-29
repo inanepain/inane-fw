@@ -1,12 +1,12 @@
 CREATE TABLE modalities (
-	modality    VARCHAR              NOT NULL
+	modality    TEXT(8)           NOT NULL
 		PRIMARY KEY,
-	title       VARCHAR,
-	description VARCHAR,
-	strengths   VARCHAR DEFAULT '[]' NOT NULL,
-	challenges  VARCHAR DEFAULT '[]' NOT NULL,
-	themes      VARCHAR DEFAULT '[]' NOT NULL,
-	keywords    VARCHAR DEFAULT '[]' NOT NULL);
+	title       TEXT(20),
+	description TEXT(200),
+	strengths   JSON DEFAULT '[]' NOT NULL,
+	challenges  JSON DEFAULT '[]' NOT NULL,
+	themes      JSON DEFAULT '[]' NOT NULL,
+	keywords    JSON DEFAULT '[]' NOT NULL);
 
 CREATE INDEX idx_challenges
 	ON modalities (challenges);

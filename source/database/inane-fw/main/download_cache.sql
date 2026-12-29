@@ -1,5 +1,5 @@
 CREATE TABLE download_cache (
-	url     VARCHAR                    NOT NULL
+	url     TEXT                          NOT NULL
 		PRIMARY KEY,
-	total   BIGINT DEFAULT 0           NOT NULL,
-	created BIGINT DEFAULT unixepoch() NOT NULL);
+	total   INTEGER DEFAULT 0             NOT NULL,
+	created INTEGER DEFAULT (UNIXEPOCH()) NOT NULL);

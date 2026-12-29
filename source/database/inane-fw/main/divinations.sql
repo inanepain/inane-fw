@@ -1,10 +1,12 @@
 CREATE TABLE divinations (
-	id          BIGINT                    NOT NULL
-		PRIMARY KEY,
-	id_fortunes BIGINT                    NOT NULL,
-	action      VARCHAR DEFAULT 'view'    NOT NULL,
-	target      VARCHAR DEFAULT 'fortune' NOT NULL,
-	created     TIMESTAMP                 NOT NULL);
+	id          INTEGER                            NOT NULL
+		PRIMARY KEY AUTOINCREMENT,
+	id_fortunes INTEGER                            NOT NULL
+		CONSTRAINT fk_fortunes
+			REFERENCES fortunes,
+	action      TEXT(15) DEFAULT "view"            NOT NULL,
+	target      TEXT(15) DEFAULT "fortune"         NOT NULL,
+	created     datetime DEFAULT CURRENT_TIMESTAMP NOT NULL);
 
 CREATE INDEX idx_action
 	ON divinations (action);
