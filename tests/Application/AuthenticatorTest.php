@@ -28,6 +28,7 @@ final class AuthenticatorTest extends TestCase {
                 iddepartment integer NOT NULL DEFAULT(1),
                 username text NOT NULL,
                 password text NOT NULL,
+                token text DEFAULT NULL,
                 name text NOT NULL,
                 email text NOT NULL,
                 online int NOT NULL DEFAULT(0),

@@ -1,9 +1,10 @@
 <?php
 
-declare(strict_types = 1);
+declare(strict_types=1);
 /** @var string $username */
-
 /** @var string $csrf */
+/** @var string $phase */
+/** @var string|null $qrImage */
 
 use Inane\View\Helper\{
     Button,
@@ -13,24 +14,53 @@ use Inane\View\Helper\{
 
 // The helpers escape their own values.
 ?>
-<?=Form::post('/login', ['class' => 'login'])
-    ->add(
-        Input::hidden('csrf', $csrf),
-        Label::forField('username', 'Username', ['class' => 'form-label']),
-        Input::text('username', $username, [
-            'autocomplete' => 'username',
-            'required'     => true,
-            'autofocus'    => $username === '',
-            'class'        => 'form-control',
-        ]),
-        Label::forField('password', 'Password', ['class' => 'form-label']),
-        Input::password('password', [
-            'autocomplete' => 'current-password',
-            'required'     => true,
-            'autofocus'    => $username !== '',
-            'class'        => 'form-control',
-        ]),
-        Button::submit('Log in'),
-    )
-    ->close()
-;
+<?php if ($phase === 'enrolment' && $qrImage !== null && $qrImage !== ''): ?>
+    <figure class="authenticator-qr">
+        <img src="<?=htmlspecialchars($qrImage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?>" alt="Authenticator setup QR code">
+        <figcaption>Scan this code with your authenticator app, then enter its six-digit code.</figcaption>
+    </figure>
+<?php endif; ?>
+<?php if ($phase === 'otp' || $phase === 'enrolment'): ?>
+    <?=Form::post('/login', ['class' => 'login'])
+        ->add(
+            Input::hidden('csrf', $csrf),
+            Label::forField('code', 'Authenticator code', ['class' => 'form-label']),
+            Input::text('code', '', [
+                'autocomplete' => 'one-time-code',
+                'inputmode'    => 'numeric',
+                'pattern'      => '[0-9]{6}',
+                'maxlength'    => 6,
+                'minlength'    => 6,
+                'required'     => true,
+                'autofocus'    => true,
+                'class'        => 'form-control',
+            ]),
+            Button::submit('Verify'),
+        )
+        ->close()
+    ;?>
+<?php elseif ($phase === 'enrolment'): ?>
+    <p role="status">Authenticator enrolment is required to continue.</p>
+<?php else: ?>
+    <?=Form::post('/login', ['class' => 'login'])
+        ->add(
+            Input::hidden('csrf', $csrf),
+            Label::forField('username', 'Username', ['class' => 'form-label']),
+            Input::text('username', $username, [
+                'autocomplete' => 'username',
+                'required'     => true,
+                'autofocus'    => $username === '',
+                'class'        => 'form-control',
+            ]),
+            Label::forField('password', 'Password', ['class' => 'form-label']),
+            Input::password('password', [
+                'autocomplete' => 'current-password',
+                'required'     => true,
+                'autofocus'    => $username !== '',
+                'class'        => 'form-control',
+            ]),
+            Button::submit('Log in'),
+        )
+        ->close()
+    ;?>
+<?php endif; ?>

@@ -78,8 +78,11 @@ final class Authenticator {
         if (!$isValid) return null;
 
         if (!$isHash || password_needs_rehash($user->password, PASSWORD_DEFAULT)) {
-            $user->password = password_hash($password, PASSWORD_DEFAULT);
-            $this->users->update($user);
+            $newPassword = password_hash($password, PASSWORD_DEFAULT);
+            if ($user->id === null || !$this->users->updatePasswordIfUnchanged($user->id, $user->password, $newPassword)) {
+                return null;
+            }
+            $user->password = $newPassword;
         }
 
         return $user;

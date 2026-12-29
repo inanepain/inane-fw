@@ -25,8 +25,8 @@ final class UserDepartmentTest extends TestCase {
     protected function setUp(): void {
         DepartmentsTable::$db = new Adapter(['driver' => 'sqlite', 'dbname' => ':memory:']);
         $schema = file_get_contents(dirname(__DIR__, 2) . '/source/database/inane-fw/main/departments.sql');
-        // SQLite cannot add a primary key to an existing table.
-        DepartmentsTable::$db->getDriver()->exec(strstr($schema, 'ALTER TABLE', true));
+        if (!is_string($schema)) throw new RuntimeException('The departments schema could not be read.');
+        DepartmentsTable::$db->getDriver()->exec($schema);
         DepartmentsTable::$db->getDriver()->exec("INSERT INTO departments (id, name) VALUES (2, 'Sales')");
     }
 

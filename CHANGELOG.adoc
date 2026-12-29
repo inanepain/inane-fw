@@ -65,6 +65,12 @@ More of a wish or brain fart list than an actual TODO list. Either way it is a p
 ** renamed to *_inane-fw.sqlite_*:
 *** keep in line with the project's name.
 *** `.sqlite` just makes more sense then `.db`.
+* Require an authenticator OTP after password verification before granting a user session.
+** Add QR-based enrolment for null or empty tokens; save the secret only after OTP confirmation.
+** Add five-failure, 15-minute per-user OTP lockout shared across sessions.
+** Make SQLite user tokens nullable and add a migration that preserves user data and schema objects.
+** Keep password rehashes and token enrolment as targeted conditional updates.
+** Document HTTPS rollout, the retained public-default risk, the OTP time window and lack of replay prevention.
 
 :leveloffset!:
 :leveloffset: +1

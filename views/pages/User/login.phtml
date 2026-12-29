@@ -4,6 +4,8 @@ declare(strict_types=1);
 /** @var string $username */
 /** @var string $message */
 /** @var string $csrf */
+/** @var string $phase */
+/** @var string|null $qrImage */
 
 use Inane\View\HtmlView;
 
@@ -12,4 +14,4 @@ use Inane\View\HtmlView;
 <?php if ($message !== ''): ?>
     <p class="notice" role="alert"><?=$this->escape($message)?></p>
 <?php endif; ?>
-<?=$this->renderPartial('partials/login', ['username' => $username, 'csrf' => $csrf])?>
+<?=$this->renderPartial('partials/login', ['username' => $username, 'csrf' => $csrf, 'phase' => $phase, 'qrImage' => $qrImage])?>

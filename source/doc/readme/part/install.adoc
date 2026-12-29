@@ -5,3 +5,22 @@
 ====
 composer require {pkg-id}
 ====
+
+== Two-factor login
+
+The web login requires a password followed by a six-digit time-based authenticator code. Accounts with a null or empty `users.token` are enrolled after password verification: the login page displays a locally generated QR code, and the new secret is stored only after its code is confirmed. The pending secret remains in the server-side session for five minutes and is never placed in a URL.
+
+Deploy the login over HTTPS only, including any reverse-proxy connection to the application, and use secure session cookies. Both login submissions require CSRF validation. Login and QR responses are marked `Cache-Control: no-store`; do not capture or expose the enrolment QR image.
+
+=== SQLite schema rollout
+
+Back up the database and stop application writes before upgrading. Run `source/database/inane-fw/migrations/NullableUserTokenMigration.php` through the deployment migration process against the configured SQLite connection before deploying the new login code. `NullableUserTokenMigration::migrate()` transactionally rebuilds the users table, preserves its rows, token values, indexes, triggers and foreign-key relationships, and creates the `otp_attempts` table. The migration handles both the former non-null column with the shared default and the later non-null column without a default. It is SQLite-specific.
+
+For a fresh database, apply `source/database/inane-fw/main/users.sql` and `source/database/inane-fw/main/otp_attempts.sql`. New users have a null token; the schema no longer assigns a shared secret.
+
+[WARNING]
+====
+Existing rows using the checked-in public default retain that value through migration and continue to authenticate with it. This secret is public and shared, so it substantially weakens the second factor. To enrol those accounts with unique secrets, an administrator must clear their token before login; do not assume the migration rotates it.
+====
+
+The application locks an account for 15 minutes after five failed OTP attempts. The lock is shared across sessions and is cleared by a successful code or lock expiry. The authenticator library accepts codes from four 30-second steps before or after the current step, and does not prevent reuse of a code accepted within that window.

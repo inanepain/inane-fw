@@ -43,6 +43,11 @@
             <directory suffix="Test.php">lib/inanepain/session/tests</directory>
             <directory suffix="Test.php">lib/inanepain/stdlib/tests</directory>
             <directory suffix="Test.php">lib/inanepain/view/tests</directory>
+            <file>tests/Application/AuthenticatorTest.php</file>
+            <file>tests/Application/LoginChallengeTest.php</file>
+            <file>tests/Application/OtpAuthenticatorTest.php</file>
+            <file>tests/Application/TokenStorageTest.php</file>
+            <file>tests/Application/UserControllerLoginTest.php</file>
             <directory suffix="Test.php">tests/Db</directory>
             <directory suffix="Test.php">tests/TextAdventure</directory>
         </testsuite>
