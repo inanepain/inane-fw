@@ -5,12 +5,8 @@
       <entry url="file://$PROJECT_DIR$">
         <entryData>
           <resourceRoots>
-            <path value="file://$PROJECT_DIR$/vendor" />
-            <path value="file://$PROJECT_DIR$/data" />
-            <path value="file://$PROJECT_DIR$/views" />
-            <path value="file://$PROJECT_DIR$/filesrv" />
-            <path value="file://$PROJECT_DIR$/public" />
-            <path value="file://$PROJECT_DIR$/public/lib" />
+            <path value="file://$PROJECT_DIR$/lib/inanepain/log/icon" />
+            <path value="file://$PROJECT_DIR$/lib/inanepain/id-forge/img" />
           </resourceRoots>
         </entryData>
       </entry>

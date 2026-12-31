@@ -551,6 +551,18 @@
           <option name="linkRegexp" value="https://inanepain@github.com/inanepain/datetime/issues/$1" />
         </IssueNavigationLink>
         <IssueNavigationLink>
+          <option name="issueRegexp" value="\(#(\d+)\)" />
+          <option name="linkRegexp" value="https://inanepain@github.com/inanepain/acl/issues/$1" />
+        </IssueNavigationLink>
+        <IssueNavigationLink>
+          <option name="issueRegexp" value="#(\d+)" />
+          <option name="linkRegexp" value="https://inanepain@github.com/inanepain/acl/issues/$1" />
+        </IssueNavigationLink>
+        <IssueNavigationLink>
+          <option name="issueRegexp" value="GH-(\d+)" />
+          <option name="linkRegexp" value="https://inanepain@github.com/inanepain/acl/issues/$1" />
+        </IssueNavigationLink>
+        <IssueNavigationLink>
           <option name="issueRegexp" value="([^/\n\s]+/[^#\n\s]+)#(\d+)" />
           <option name="linkRegexp" value="https://github.com/$1/issues/$2" />
         </IssueNavigationLink>
@@ -583,29 +595,5 @@
     <mapping directory="$PROJECT_DIR$/lib/inanepain/session" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/lib/inanepain/stdlib" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/lib/inanepain/view" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/acl.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/auth.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/cache.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/cli.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/config.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/console.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/crypt.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/datetime.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/db.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/dumper.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/event.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/file.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/http.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/id-forge.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/log.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/mvc.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/polyfill.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/quickrank.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/redis.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/routing.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/servicemanager.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/session.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/stdlib.wiki" vcs="Git" />
-    <mapping directory="$PROJECT_DIR$/source/wiki/view.wiki" vcs="Git" />
   </component>
 </project>
